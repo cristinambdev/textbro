@@ -23,16 +23,15 @@
 - [x] **T005** Scaffold Vite + React + TypeScript with Oxlint in `frontend/` and remove boilerplate SVG assets.
 - [x] **T006** Mirror Pydantic schemas in `frontend/src/types/textbro.ts`.
 - [x] **T007** Implement native `fetch` + `FormData` client in `frontend/src/services/adaptApi.ts`.
-- [x] **T008** Build teacher configuration form in `frontend/src/components/InputForm.tsx` (paste/file input, grade/subject/language fields, text mode selector, scaffold toggles).
-- [x] **T009** Build printable A4 worksheet preview in `frontend/src/components/WorksheetPreview.tsx`.
-  - *SDD Audit Note*: Verify whether the "Kopiera text" clipboard button belongs in `spec.md`; add it to `spec.md` or remove it before committing.
+- [] **T008** Build teacher configuration form in `frontend/src/components/InputForm.tsx` (paste/file input, grade/subject/language fields, text mode selector, scaffold toggles).
+- [] **T009** Build printable A4 worksheet preview in `frontend/src/components/WorksheetPreview.tsx`.
 
 ---
 
 ## Phase 3: Integration, Print Styles & Acceptance Verification
 
-- [ ] **T010** Wire form state, loading/error states, and `WorksheetPreview` rendering in `frontend/src/App.tsx`.
-  - *Verify*: Submitting text or a file calls `adaptText()`, displays a loading indicator, renders errors in Swedish on failure, and displays the worksheet on success.
+- [ ] **T010** Wire form state, sample text button (`US1`), loading/error states, and `WorksheetPreview` rendering in `frontend/src/App.tsx`.
+  - *Verify*: Clicking "Fyll i exempeltext" populates a Swedish sample passage; submitting calls `adaptText()`, shows a loading state, displays Swedish errors on failure, and renders `WorksheetPreview` on success.
 - [ ] **T011** Add screen layout and A4 `@media print` rules in `frontend/src/index.css`.
   - *Verify*: `.no-print` elements (`InputForm`, toolbar) disappear in browser Print Preview (`Ctrl + P`), and `.worksheet-sheet` formats cleanly on A4 paper.
 - [ ] **T012** Run end-to-end acceptance checks against `spec.md`:

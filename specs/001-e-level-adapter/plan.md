@@ -1,0 +1,38 @@
+# Technical Plan: 001 - Modular E-Level Reading Comprehension Adapter
+
+**Spec**: `specs/001-e-level-adapter/spec.md`
+**Constraints**: `constitution.md` (RAM-only processing, zero external UI/HTTP libraries) & `AGENTS.md` (header docstrings with `Influences:`)
+
+## Architecture Overview
+- **Backend (`backend/`)**: Stateless FastAPI service (`main.py`) parsing `.txt`, `.pdf`, and `.docx` in RAM (`file_parser.py`) and calling Gemini structured output (`adapter_service.py`) to return `AdaptationResponse` (`schemas.py`).
+- **Frontend (`frontend/src/`)**: Single-page React + TypeScript app using native `fetch`/`FormData` (`services/adaptApi.ts`) and plain CSS with `@media print` (`index.css`).
+
+## Frontend Module & Contract Design
+
+1. **`src/types/textbro.ts`** (Data Contracts)
+   - Defines `TextMode` (`"simplified" | "chunked" | "original"`), `AdaptationFormState`, `GlossaryItem`, `ComprehensionQuestion`, `TextChunk`, and `AdaptationResponse`.
+
+2. **`src/services/adaptApi.ts`** (HTTP Client)
+   - Exports `adaptText(formState: AdaptationFormState): Promise<AdaptationResponse>` posting `multipart/form-data` to `http://127.0.0.1:8000/api/adapt`.
+
+3. **`src/components/InputForm.tsx`** (Teacher Configuration — `US1`, `US2`)
+   - **Props (`InputFormProps`)**:
+     - `formState: AdaptationFormState`
+     - `isLoading: boolean`
+     - `onChange: (updated: Partial<AdaptationFormState>) => void`
+     - `onSubmit: () => void`
+   - **Behavior**: Renders source text `<textarea>`, file upload (`.txt`, `.pdf`, `.docx`), grade/subject/language inputs, `text_mode` radio options (`simplified`, `chunked`, `original`), and scaffold checkboxes (`include_glossary`, `include_questions`, `include_sentence_starters`). Wrapped in `.no-print`.
+
+4. **`src/components/WorksheetPreview.tsx`** (Printable A4 Worksheet — `US3`)
+   - **Props (`WorksheetPreviewProps`)**:
+     - `worksheet: AdaptationResponse`
+     - `subject: string`
+     - `grade: string`
+   - **Behavior**: Renders screen-only `.no-print` toolbar (`Kopiera text` clipboard copy + `window.print()` PDF export) and `.worksheet-sheet` A4 document (student name/date header, title, optional glossary, chunked or continuous text, comprehension questions with sentence starters and ruled writing lines).
+
+5. **`src/App.tsx`** (Root State Orchestrator — `US1`–`US3`)
+   - Owns `formState`, `worksheet`, `isLoading`, and `error` state.
+   - Provides a one-click sample text button (`US1`), passes state/handlers to `InputForm`, displays Swedish error messages on API failure, and renders `WorksheetPreview` when `worksheet` is present.
+
+6. **`src/index.css`** (Screen & Print Styling — `US3`)
+   - Plain CSS styling the form, toolbar, and A4 worksheet card on screen, plus `@media print` rules hiding `.no-print` elements and formatting `.worksheet-sheet` cleanly for A4 PDF output.
