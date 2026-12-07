@@ -1,0 +1,42 @@
+# Tasks: E-Level Text Adapter (Textbro)
+
+**Input**: Design documents from `/specs/001-e-level-adapter/` (`spec.md`, `plan.md`)
+**Constraints**: `constitution.md` (RAM-only processing, minimal dependencies) & `AGENTS.md` (header docstrings, impact notes)
+
+---
+
+## Phase 1: Backend Foundation
+
+- [x] **T001** Define Pydantic request/response contracts in `backend/schemas.py` (`AdaptationResponse`, `GlossaryItem`, `ComprehensionQuestion`, `TextChunk`).
+  - *Verify*: `python -c "import schemas"` exits cleanly.
+- [x] **T002** Implement in-memory `.txt`, `.pdf`, and `.docx` text extraction in `backend/file_parser.py` using `BytesIO` only (zero disk writes).
+  - *Verify*: Unsupported extensions raise HTTP 400; valid bytes return extracted string.
+- [x] **T003** Implement Gemini structured-output prompt and pedagogical rules in `backend/adapter_service.py` supporting `simplified`, `chunked`, and `original` modes.
+  - *Verify*: Returns schema-valid JSON matching target grade, subject, and languages.
+- [x] **T004** Expose `GET /api/health` and `POST /api/adapt` with local CORS in `backend/main.py` and configure `backend/.env` (gitignored).
+  - *Verify*: `GET /api/health` returns `{"status":"ok"}` and `POST /api/adapt` succeeds in `/docs`.
+
+---
+
+## Phase 2: Frontend Scaffolding & Components
+
+- [x] **T005** Scaffold Vite + React + TypeScript with Oxlint in `frontend/` and remove boilerplate SVG assets.
+- [x] **T006** Mirror Pydantic schemas in `frontend/src/types/textbro.ts`.
+- [x] **T007** Implement native `fetch` + `FormData` client in `frontend/src/services/adaptApi.ts`.
+- [x] **T008** Build teacher configuration form in `frontend/src/components/InputForm.tsx` (paste/file input, grade/subject/language fields, text mode selector, scaffold toggles).
+- [x] **T009** Build printable A4 worksheet preview in `frontend/src/components/WorksheetPreview.tsx`.
+  - *SDD Audit Note*: Verify whether the "Kopiera text" clipboard button belongs in `spec.md`; add it to `spec.md` or remove it before committing.
+
+---
+
+## Phase 3: Integration, Print Styles & Acceptance Verification
+
+- [ ] **T010** Wire form state, loading/error states, and `WorksheetPreview` rendering in `frontend/src/App.tsx`.
+  - *Verify*: Submitting text or a file calls `adaptText()`, displays a loading indicator, renders errors in Swedish on failure, and displays the worksheet on success.
+- [ ] **T011** Add screen layout and A4 `@media print` rules in `frontend/src/index.css`.
+  - *Verify*: `.no-print` elements (`InputForm`, toolbar) disappear in browser Print Preview (`Ctrl + P`), and `.worksheet-sheet` formats cleanly on A4 paper.
+- [ ] **T012** Run end-to-end acceptance checks against `spec.md`:
+  - [ ] Pasted Swedish text in `simplified` mode with glossary + questions + sentence starters.
+  - [ ] `chunked` mode renders 3–5 sections with inline check-in questions.
+  - [ ] `original` mode preserves source text verbatim while generating scaffolds.
+  - [ ] `.pdf` and `.docx` uploads process in RAM and render worksheets cleanly.

@@ -15,7 +15,9 @@
     - `include_glossary`: 5–8 key terms from the text explained/translated into `support_language`.
     - `include_questions`: E-level comprehension questions in `support_language`.
     - `include_sentence_starters`: A `sentence_starter` in `support_language` for each question.
-- **US3 (Export):** As a teacher, I can print or save the customized student worksheet as a PDF.
+- **US3 (Export):** As a teacher, I can:
+  - Print or save the customized student worksheet as a clean A4 PDF.
+  - Copy the generated worksheet as formatted plain text to the clipboard for pasting into an LMS or document editor.
 
 ## API Contract (`POST /api/adapt`)
 - **Request (`multipart/form-data`):** `text`, `file` (optional), `grade`, `subject`, `text_language`, `support_language`, `text_mode`, `include_glossary`, `include_questions`, `include_sentence_starters`.
