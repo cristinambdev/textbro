@@ -10,7 +10,7 @@
  * (Form field names and defaults), and frontend/src/index.css (.no-print styles).
  */
 
-import type { ChangeEvent, FormEvent } from "react";
+import type { ChangeEvent, SubmitEvent } from "react";
 import type { AdaptationFormState, TextMode } from "../types/textbro";
 
 // --- Props ---
@@ -75,16 +75,14 @@ const ACCEPTED_FILE_TYPES = ".txt,.pdf,.docx";
 
 // --- Helpers ---
 
-/**
- * Read the first selected file from a file input change event.
- *
- * @param event Native change event fired by the file input.
- * @returns The chosen file, or null when the picker was cancelled or emptied.
- */
+//Read the first selected file from a file input change event.
+// @param event Native change event fired by the file input.
+// @returns The chosen file, or null when the picker was cancelled or emptied.
+
 function getSelectedFile(event: ChangeEvent<HTMLInputElement>): File | null {
   return event.target.files?.[0] ?? null;
 }
-
+/*******************************************************************************/
 // --- Main Component ---
 
 export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFormProps) {
@@ -92,12 +90,9 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
   // teacher has pasted text or picked a file. This mirrors backend/main.py.
   const hasSourceText = formState.text.trim().length > 0 || formState.file !== null;
 
-  /**
-   * Submit the configuration to the parent without a browser page reload.
-   *
-   * @param event Native form submit event.
-   */
-  function handleSubmit(event: FormEvent<HTMLFormElement>): void {
+  // Submit the configuration to the parent without a browser page reload.
+   // @param event Native form submit event.
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>): void {
     event.preventDefault();
     onSubmit();
   }
