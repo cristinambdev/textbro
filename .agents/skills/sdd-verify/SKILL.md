@@ -15,4 +15,5 @@ description: Run automated SDD, constitution, and smoke-test verification checks
    - Backend: `python -m py_compile backend/*.py`
    - Frontend: `cd frontend && npx tsc --noEmit -p tsconfig.app.json && npx oxlint src && npm run build`
 4. For API or end-to-end tasks (`T004`, `T012`, or backend changes), run an in-memory FastAPI `TestClient` check verifying `GET /api/health` and `POST /api/adapt` across `simplified`, `chunked`, and `original` modes plus `.txt`, `.pdf`, and `.docx` uploads (mocking the Gemini API call unless live testing is explicitly requested).
-5. Report pass/fail per gate in a compact checklist, and list any remaining manual browser checks (such as `Ctrl + P` A4 print preview) required before checking off `[x]` in `tasks.md`.6
+5. Report pass/fail per gate in a compact checklist, and list any remaining manual browser checks (such as `Ctrl + P` A4 print preview) required before checking off `[x]` in `tasks.md`.
+
