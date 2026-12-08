@@ -30,12 +30,13 @@
 
 ## Phase 3: Integration, Print Styles & Acceptance Verification
 
-- [x] **T010** Wire form state, sample text button (`US1`), loading/error states, and `WorksheetPreview` rendering in `frontend/src/App.tsx`.
+- [ ] **T010** Wire form state, sample text button (`US1`), loading/error states, and `WorksheetPreview` rendering in `frontend/src/App.tsx`.
   - *Verify*: Clicking "Fyll i exempeltext" populates a Swedish sample passage; submitting calls `adaptText()`, shows a loading state, displays Swedish errors on failure, and renders `WorksheetPreview` on success.
-- [x] **T011** Add screen layout and A4 `@media print` rules in `frontend/src/index.css`.
+- [ ] **T011** Add screen layout and A4 `@media print` rules in `frontend/src/index.css`.
   - *Verify*: `.no-print` elements (`InputForm`, toolbar) disappear in browser Print Preview (`Ctrl + P`), and `.worksheet-sheet` formats cleanly on A4 paper.
 - [ ] **T012** Run end-to-end acceptance checks against `spec.md`:
   - [ ] Pasted Swedish text in `simplified` mode with glossary + questions + sentence starters.
   - [ ] `chunked` mode renders 3–5 sections with inline check-in questions.
   - [ ] `original` mode preserves source text verbatim while generating scaffolds.
   - [ ] `.pdf` and `.docx` uploads process in RAM and render worksheets cleanly.
+

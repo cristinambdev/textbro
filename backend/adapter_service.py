@@ -26,12 +26,23 @@ MODEL_CANDIDATES = (
 
 # Dictionary lookup makes adding future text modes (e.g., specs/002) a single entry.
 TEXT_MODE_INSTRUCTIONS: dict[TextMode, str] = {
+    # adapted_text is plain text with blank lines (\n\n) between blocks and
+    # section headings that start with "# ". WorksheetPreview.tsx
+    # renderTextBlocks turns each "# " line into a subheading and treats the
+    # \n\n gaps as the breaks between those headings and the body paragraphs.
     "simplified": (
-        "Skriv om texten på målspråket till E-nivå: använd korta meningar, "
-        "aktiv form, vardagsnära men ämneskorrekt språk och tydliga underrubriker. "
-        "Fyll i 'adapted_text' och lämna 'chunks' som en tom lista. "
-        "Avsluta varje mening med punkt, frågetecken eller utropstecken. "
-        "Skriv varje mening som ett eget stycke, åtskilt med en tom rad."
+        "Skriv om texten på målspråket till E-nivå. Skriv korta, tydliga meningar "
+        "i aktiv form och med vardagsnära men ämneskorrekt språk. "
+        "Bind meningarna med naturliga sambandsord på målspråket (motsvarande "
+        "t.ex. sedan, därför och när), så att texten flyter. "
+        "Samla meningarna i sammanhängande stycken med 2–4 meningar i varje stycke. "
+        "Skilj styckena åt med en tom rad (\\n\\n). "
+        "Undvik enmeningsstycken (om inte hela källtexten bara är 1–2 meningar). "
+        "Lägg in 2–3 korta underrubriker. Varje underrubrik ska börja med '# ' "
+        "(fyrkant och mellanslag), stå på en egen rad och ha en tom rad före och efter. "
+        "Fyll i 'adapted_text' med hela den anpassade texten och lämna 'chunks' "
+        "som en tom lista []. "
+        "Avsluta varje mening med punkt, frågetecken eller utropstecken."
     ),
     "chunked": (
         "Dela upp texten i 3–5 korta, logiska avsnitt ('chunks') på målspråket. "
