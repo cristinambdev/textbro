@@ -1,0 +1,524 @@
+/* Screen desk and A4 print sheet for Textbro.
+   The teacher form stays on the cool desk. The student worksheet is the only
+   paper object. Print hides .no-print and strips the sheet's screen chrome so
+   the worksheet starts at the top of page 1 in black ink.
+   Affects: frontend/src/App.tsx, frontend/src/components/InputForm.tsx,
+   and frontend/src/components/WorksheetPreview.tsx (existing class names only). */
+
+/* --- Tokens --- */
+
+:root {
+  --desk: #e3e8e5;
+  --paper: #f4f7f5;
+  --ink: #1b2830;
+  --spruce: #1e4d44;
+  --rule: #c5cec9;
+  --caution: #7a3b32;
+  --face-ui: "Candara", "Segoe UI", sans-serif;
+  --face-sheet: "Sitka Text", "Iowan Old Style", Palatino, "Palatino Linotype", serif;
+}
+
+/* --- Base --- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--desk);
+  color: var(--ink);
+  font-family: var(--face-ui);
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+
+main {
+  width: min(100% - 2rem, 56rem);
+  margin-inline: auto;
+  padding-block: 1.75rem 3rem;
+}
+
+:focus-visible {
+  outline: 2px solid var(--spruce);
+  outline-offset: 2px;
+}
+
+/* --- App chrome --- */
+
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem 1.5rem;
+  margin-bottom: 1.75rem;
+}
+
+.app-header h1 {
+  margin: 0;
+  font-family: var(--face-sheet);
+  font-size: 2.4rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.app-header p {
+  margin: 0.35rem 0 0;
+  max-width: 36rem;
+}
+
+.app-status,
+.app-error {
+  margin: 1rem 0 0;
+  max-width: 62ch;
+}
+
+.app-status {
+  color: var(--spruce);
+}
+
+.app-error {
+  margin: 1rem 0 0;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--caution);
+  color: var(--caution);
+}
+
+/* --- Buttons --- */
+
+.primary-btn,
+.secondary-btn {
+  font: inherit;
+  line-height: 1.2;
+  padding: 0.7rem 1rem;
+  cursor: pointer;
+}
+
+.primary-btn {
+  background: var(--spruce);
+  color: var(--paper);
+  border: 1px solid var(--spruce);
+}
+
+.secondary-btn {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--ink);
+}
+
+.primary-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* --- Teacher form --- */
+
+.input-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.form-header {
+  max-width: 62ch;
+}
+
+.form-title {
+  margin: 0;
+  font-family: var(--face-sheet);
+  font-size: 1.7rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.form-intro {
+  margin: 0.45rem 0 0;
+}
+
+.form-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--rule);
+}
+
+.form-label,
+.form-legend {
+  font-weight: 700;
+}
+
+.form-label {
+  display: block;
+}
+
+.form-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.form-legend {
+  padding: 0;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem 1.25rem;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.text-input,
+.select-input {
+  width: 100%;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+
+.source-text {
+  min-height: 12rem;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.file-input {
+  max-width: 100%;
+  font: inherit;
+}
+
+.form-hint {
+  margin: 0;
+  max-width: 62ch;
+}
+
+.form-hint-warning {
+  color: var(--caution);
+}
+
+.mode-options {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.mode-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0.75rem 0.8rem;
+  border: 1px solid var(--rule);
+  background: transparent;
+  cursor: pointer;
+}
+
+.mode-option-active {
+  border-color: var(--spruce);
+  box-shadow: inset 3px 0 0 var(--spruce);
+}
+
+.mode-radio {
+  margin-top: 0.25rem;
+  accent-color: var(--spruce);
+}
+
+.mode-text,
+.toggle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.mode-description,
+.toggle-description {
+  font-weight: 400;
+}
+
+.toggle-group {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.toggle-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  cursor: pointer;
+}
+
+.toggle-option input {
+  margin-top: 0.25rem;
+  accent-color: var(--spruce);
+}
+
+.form-actions {
+  display: flex;
+}
+
+/* --- Worksheet on the desk --- */
+
+.worksheet-wrapper {
+  margin-top: 2.5rem;
+}
+
+.worksheet-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  width: min(100%, 210mm);
+  margin: 0 auto 0.75rem;
+}
+
+.toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* The page language is Swedish. Without this, the browser paints a red
+   spelling mark on Spanish words such as the "Del 2" heading. */
+.worksheet-sheet ::spelling-error,
+.worksheet-sheet ::grammar-error {
+  background: none;
+  color: inherit;
+  text-decoration: none;
+}
+
+.worksheet-sheet {
+  width: min(100%, 210mm);
+  margin-inline: auto;
+  padding: 16mm 16mm 18mm;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--face-sheet);
+  font-size: 1.05rem;
+  line-height: 1.55;
+  box-shadow: 0 16px 36px rgba(27, 40, 48, 0.14);
+}
+
+.sheet-header {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem 1.5rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--ink);
+}
+
+/* Name above date, both on the left. The group stays only as wide as the
+   longer line so subject and year can sit on the right. */
+.student-fields {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+}
+
+/* Subject and grade stay on one line, opposite the name and date. */
+.sheet-meta {
+  display: flex;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  align-items: baseline;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+
+.sheet-title {
+  margin: 0 0 1rem;
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.sheet-section {
+  margin-top: 1.35rem;
+}
+
+/* The glossary is pre-reading support. A larger gap keeps it from sitting
+   against the first paragraph of the student text, on screen and in print. */
+.glossary-box + .sheet-section,
+.glossary-box + .chunks-container {
+  margin-top: 2.75rem;
+}
+
+.sheet-section h3,
+.chunk-questions h4,
+.body-subheading {
+  margin: 0 0 0.55rem;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.reading-body p {
+  margin: 0 0 0.8rem;
+}
+
+.glossary-list {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+}
+
+.glossary-item {
+  display: grid;
+  grid-template-columns: minmax(7rem, 11rem) 1fr;
+  gap: 0.35rem 1rem;
+  align-items: baseline;
+}
+
+.glossary-item dt {
+  font-weight: 700;
+}
+
+.glossary-item dd {
+  margin: 0;
+}
+
+.chunks-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+}
+
+.chunk-block {
+  margin-top: 0;
+}
+
+.chunk-questions {
+  margin-top: 0.85rem;
+}
+
+.question-list {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.question-item {
+  margin: 0 0 1.15rem;
+}
+
+.question-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.question-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.question-tag {
+  flex: none;
+  font-family: var(--face-ui);
+  font-size: 0.85rem;
+}
+
+.sentence-starter {
+  margin: 0.35rem 0 0;
+}
+
+.answer-lines {
+  margin-top: 0.85rem;
+}
+
+.answer-line {
+  height: 1.85rem;
+  border-bottom: 1px solid var(--ink);
+}
+
+/* --- Narrow desk --- */
+
+@media (max-width: 720px) {
+  .app-header,
+  .worksheet-toolbar,
+  .question-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .form-row,
+  .glossary-item {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 721px) {
+  .mode-options {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* --- A4 print --- */
+
+@page {
+  size: A4;
+  margin: 14mm;
+}
+
+@media print {
+  :root {
+    --desk: #fff;
+    --paper: #fff;
+    --ink: #000;
+    --spruce: #000;
+    --rule: #000;
+    --caution: #000;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  body,
+  main,
+  .worksheet-wrapper,
+  .worksheet-sheet {
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    background: #fff;
+    color: #000;
+    box-shadow: none;
+    border: none;
+  }
+
+  .glossary-box,
+  .chunk-block,
+  .question-item {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .sheet-title,
+  .sheet-section h3,
+  .chunk-questions h4,
+  .body-subheading {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+}

@@ -14,7 +14,16 @@ class GlossaryItem(BaseModel):
     explanation: str = Field(description="Förklaring eller översättning på valt stödspråk")
 
 class ComprehensionQuestion(BaseModel):
-    question: str = Field(description="Läsförståelsefråga på E-nivå")
+    # The description is part of the JSON schema Gemini follows. Naming ¿ here
+    # keeps Spanish questions from being returned as the HTML entity &iquest;.
+    # Affects: backend/adapter_service.py (structured output) and the question
+    # text shown in frontend/src/components/WorksheetPreview.tsx.
+    question: str = Field(
+        description=(
+            "Läsförståelsefråga på E-nivå. Skriv riktiga tecken, aldrig HTML-entiteter. "
+            "En spansk fråga börjar med ¿ och slutar med ?."
+        )
+    )
     question_type: str = Field(description="T.ex. 'Hitta i texten' eller 'Resonera enkelt'")
     sentence_starter: str | None = Field(
         default=None,

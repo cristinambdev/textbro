@@ -5,11 +5,12 @@ plain, testable Python.
 Affects: backend/main.py (caller) and backend/schemas.py (response contract).
 """
 
+import html
 import os
 from typing import Literal
 from google import genai
 from google.genai import types
-from schemas import AdaptationResponse
+from schemas import AdaptationResponse, ComprehensionQuestion, GlossaryItem, TextChunk
 
 # --- Types & Constants ---
 TextMode = Literal["simplified", "chunked", "original"]
@@ -88,9 +89,93 @@ def _build_prompt(
         f"Stödspråk för förklaringar och frågor: {support_language}\n\n"
         f"TEXTLÄGE ({text_mode}):\n{TEXT_MODE_INSTRUCTIONS[text_mode]}\n\n"
         f"STÖDMODULER:\n{scaffolds_block}\n\n"
-        "Bevara alltid textens centrala fakta och ämnesbegrepp.\n\n"
+        "Bevara alltid textens centrala fakta och ämnesbegrepp.\n"
+        f"{_spanish_punctuation_rule(text_language, support_language)}\n"
         f"ORIGINALTEXT:\n{text}"
     )
+
+
+def _spanish_punctuation_rule(text_language: str, support_language: str) -> str:
+    """Tell Gemini to write ¿ and ¡ when the text or the support language is Spanish.
+
+    @param text_language Language of the source and adapted text.
+    @param support_language Language of glossary notes and questions.
+    @returns An extra prompt paragraph, or an empty string for other languages.
+    """
+    if text_language != "Spanska" and support_language != "Spanska":
+        return ""
+    return (
+        "\nSPANSK SKRIVNING: Använd tecknen ¿ och ¡. Varje spansk fråga ska börja "
+        "med ¿ och sluta med ?. Skriv aldrig HTML-koder som &iquest; eller &iexcl;.\n"
+    )
+
+
+def _plain_text(value: str | None) -> str | None:
+    """Decode HTML entities so a leading ¿ is the character, not the text &iquest;.
+
+    Gemini sometimes stores Spanish punctuation as an HTML entity inside JSON.
+    The worksheet then prints those letters literally.
+
+    @param value One worksheet string, or None.
+    @returns The same text with entities decoded, or None.
+    """
+    if value is None:
+        return None
+    current = value
+    # A second pass turns a double-encoded &amp;iquest; into ¿.
+    for _ in range(2):
+        decoded = html.unescape(current)
+        if decoded == current:
+            break
+        current = decoded
+    return current
+
+
+def _plain_question(question: ComprehensionQuestion) -> None:
+    """Decode punctuation in one question and its sentence starter.
+
+    @param question Question object mutated in place.
+    """
+    question.question = _plain_text(question.question) or ""
+    question.question_type = _plain_text(question.question_type) or ""
+    question.sentence_starter = _plain_text(question.sentence_starter)
+
+
+def _plain_worksheet(result: AdaptationResponse) -> AdaptationResponse:
+    """Decode HTML entities on every string the student sheet can show.
+
+    @param result Validated worksheet from Gemini.
+    @returns The same worksheet, with entities such as &iquest; replaced by ¿.
+    """
+    result.adapted_title = _plain_text(result.adapted_title) or ""
+    result.adapted_text = _plain_text(result.adapted_text)
+    for item in result.glossary:
+        _plain_glossary_item(item)
+    for question in result.questions:
+        _plain_question(question)
+    for chunk in result.chunks:
+        _plain_chunk(chunk)
+    return result
+
+
+def _plain_glossary_item(item: GlossaryItem) -> None:
+    """Decode punctuation in one glossary entry.
+
+    @param item Glossary entry mutated in place.
+    """
+    item.term = _plain_text(item.term) or ""
+    item.explanation = _plain_text(item.explanation) or ""
+
+
+def _plain_chunk(chunk: TextChunk) -> None:
+    """Decode punctuation in one chunk and its check-in questions.
+
+    @param chunk Chunk mutated in place.
+    """
+    chunk.heading = _plain_text(chunk.heading) or ""
+    chunk.text = _plain_text(chunk.text) or ""
+    for question in chunk.questions:
+        _plain_question(question)
 
 
 # --- Public Service Functions ---
@@ -143,6 +228,7 @@ def generate_adaptation(
         if isinstance(response.parsed, AdaptationResponse)
         else AdaptationResponse.model_validate_json(response.text or "{}")
     )
+    result = _plain_worksheet(result)
 
     # Guarantee 100% verbatim source text in 'original' mode without relying on LLM copying.
     if text_mode == "original":
