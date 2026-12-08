@@ -14,10 +14,13 @@
       href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Nunito+Sans:wght@400..700&display=swap"
     />
     <meta name="theme-color" content="#f7f8fc" />
-    <!-- Reuses the same file as the in-app logo so the brand stays identical
-         in the tab, bookmarks, and on the page. -->
-    <link rel="icon" type="image/png" href="/textbro_logo.png" />
-    <link rel="apple-touch-icon" href="/textbro_logo.png" />
+    <!-- textbro_logo.png is a 3:2 frame with the mark on only ~54% of its
+         width, so used directly the tab icon showed a tiny letterboxed mark.
+         favicon.png is the same mark cropped square (~4% padding, transparent);
+         apple-touch-icon.png adds the page background because iOS flattens
+         transparency to black. The header still uses textbro_logo.png. -->
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Textbro – Textanpassning till E-nivå</title>
   </head>
   <body>

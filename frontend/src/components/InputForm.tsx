@@ -158,9 +158,6 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
             Du har både klistrat in text och valt en fil – filen används.
           </p>
         )}
-        {!hasSourceText && (
-          <p className="form-hint">Klistra in en text eller välj en fil för att fortsätta.</p>
-        )}
       </section>
 
       {// --- Target Group, Subject & Languages (US1) ---

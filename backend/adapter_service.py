@@ -1,7 +1,4 @@
 """Pedagogical prompt assembly and Gemini structured-output calls for Textbro.
-
-Kept intentionally free of FastAPI web imports so core adaptation logic stays
-plain, testable Python.
 Affects: backend/main.py (caller) and backend/schemas.py (response contract).
 """
 
@@ -15,14 +12,9 @@ from schemas import AdaptationResponse, ComprehensionQuestion, GlossaryItem, Tex
 
 # --- Types & Constants ---
 TextMode = Literal["simplified", "chunked", "original"]
-# gemini-2.5-flash returns 404 for new API keys. gemini-3.5-flash-lite is the
-# current default, but a 503 means that one model is out of capacity. The next
-# names are separate Flash models, so a busy lite model can still be skipped.
-MODEL_CANDIDATES = (
-    "gemini-3.5-flash-lite",
-    "gemini-3.6-flash",
-    "gemini-3.1-flash-lite",
-)
+# gemini-3.5-flash-lite is the current default, but a 503 means that one model is out of capacity. 
+# The next names are separate Flash models, so a busy lite model can still be skipped.
+MODEL_CANDIDATES = ("gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-flash-lite")
 
 # Dictionary lookup makes adding future text modes (e.g., specs/002) a single entry.
 TEXT_MODE_INSTRUCTIONS: dict[TextMode, str] = {

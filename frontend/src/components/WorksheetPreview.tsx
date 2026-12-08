@@ -14,7 +14,12 @@
 import { useState } from "react";
 import type { AdaptationResponse, ComprehensionQuestion } from "../types/textbro";
 import { QuillEditor } from "./QuillEditor";
-import { htmlToPlainText, readingBlocks, worksheetToHtml } from "../utils/worksheetHtml";
+import {
+  htmlToPlainText,
+  readingBlocks,
+  stripHeadingMarks,
+  worksheetToHtml,
+} from "../utils/worksheetHtml";
 
 // --- Types ---
 
@@ -33,7 +38,7 @@ interface WorksheetPreviewProps {
 function renderTextBlocks(rawText: string) {
   return readingBlocks(rawText).map((block, index) => {
     if (block.startsWith("#")) {
-      const cleanHeading = block.replace(/^#+\s*/, "");
+      const cleanHeading = stripHeadingMarks(block);
       return (
         <h4 key={index} className="body-subheading">
           {cleanHeading}
@@ -50,7 +55,7 @@ function renderTextBlocks(rawText: string) {
 // @param worksheet Structured E-level payload from POST /api/adapt.
 // @returns A single plain-text string with title, glossary, body, and questions.
 function formatWorksheetAsPlainText(worksheet: AdaptationResponse): string {
-  const lines: string[] = [worksheet.adapted_title.toUpperCase(), ""];
+  const lines: string[] = [stripHeadingMarks(worksheet.adapted_title).toUpperCase(), ""];
 
   if (worksheet.glossary.length > 0) {
     lines.push("ORDLISTA");
@@ -62,8 +67,8 @@ function formatWorksheetAsPlainText(worksheet: AdaptationResponse): string {
 
   if (worksheet.chunks.length > 0) {
     worksheet.chunks.forEach((chunk, index) => {
-      lines.push(`${index + 1}. ${chunk.heading}`);
-      lines.push(readingBlocks(chunk.text).map((block) => block.replace(/^#+\s*/, "")).join("\n\n"));
+      lines.push(`${index + 1}. ${stripHeadingMarks(chunk.heading)}`);
+      lines.push(readingBlocks(chunk.text).map(stripHeadingMarks).join("\n\n"));
       lines.push("");
       chunk.questions.forEach((q, qIdx) => {
         lines.push(`   Fråga ${qIdx + 1}: ${q.question}`);
@@ -76,7 +81,7 @@ function formatWorksheetAsPlainText(worksheet: AdaptationResponse): string {
   } else if (worksheet.adapted_text) {
     lines.push(
       readingBlocks(worksheet.adapted_text)
-        .map((block) => block.replace(/^#+\s*/, ""))
+        .map(stripHeadingMarks)
         .join("\n\n")
     );
     lines.push("");
@@ -269,7 +274,7 @@ export function WorksheetPreview({ worksheet, subject, grade }: WorksheetPreview
         }
         {!isEditing && !hasEdits && (
           <>
-            <h2 className="sheet-title">{worksheet.adapted_title}</h2>
+            <h2 className="sheet-title">{stripHeadingMarks(worksheet.adapted_title)}</h2>
 
             {// Optional Glossary placed before the text as pre-reading support
             }
@@ -294,7 +299,7 @@ export function WorksheetPreview({ worksheet, subject, grade }: WorksheetPreview
                 {worksheet.chunks.map((chunk, index) => (
                   <section key={index} className="sheet-section chunk-block">
                     <h3>
-                      Del {index + 1}: {chunk.heading}
+                      Del {index + 1}: {stripHeadingMarks(chunk.heading)}
                     </h3>
                     <div className="reading-body">
                       {renderTextBlocks(chunk.text)}

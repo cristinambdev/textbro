@@ -119,61 +119,82 @@ export function App() {
   //*******************************************************************************
 
   return (
-    <main>
+    <>
+      {/* The header sits outside <main> so its white bar and bottom rule can run
+          edge to edge while .app-header-inner shares main's reading width. */}
       <header className="app-header no-print">
-        <div className="app-brand">
-          {/* alt stays empty because the adjacent h1 already names the product;
-              a duplicate label would only repeat "Textbro" to screen readers. */}
-          <img
-            className="app-logo"
-            src="/textbro_logo.png"
-            alt=""
-            width={96}
-            height={64}
-          />
-          <div>
-            <h1>Textbro</h1>
-            <p>Anpassa skoltexter till E-nivå.</p>
+        <div className="app-header-inner">
+          <div className="app-brand">
+            {/* alt stays empty because the adjacent h1 already names the product;
+                a duplicate label would only repeat "Textbro" to screen readers. */}
+            <img
+              className="app-logo"
+              src="/textbro_logo.png"
+              alt=""
+              width={72}
+              height={48}
+            />
+            <div>
+              <h1>Textbro</h1>
+              <p>Anpassa skoltexter till E-nivå</p>
+            </div>
           </div>
+          <button
+            type="button"
+            className="sample-btn"
+            onClick={handleUseSampleText}
+          >
+            {/* Decorative sparkle; the label alone names the action. */}
+            <svg
+              className="sample-btn-icon"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />
+              <path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z" />
+              <path d="M5 2l.6 1.6L7.2 4.2l-1.6.6L5 6.4l-.6-1.6L2.8 4.2l1.6-.6z" />
+            </svg>
+            Testa med exempeltext
+          </button>
         </div>
-        <button
-          type="button"
-          className="secondary-btn sample-btn"
-          onClick={handleUseSampleText}
-        >
-          Testa med exempeltext
-        </button>
       </header>
 
-      <InputForm
-        formState={formState}
-        isLoading={isLoading}
-        onChange={handleFormChange}
-        onSubmit={() => {
-          void handleSubmit();
-        }}
-      />
-
-      {isLoading && (
-        <p className="app-status no-print" role="status">
-          Anpassar texten …
-        </p>
-      )}
-
-      {error && (
-        <p className="app-error no-print" role="alert">
-          {error}
-        </p>
-      )}
-
-      {worksheet && (
-        <WorksheetPreview
-          worksheet={worksheet}
-          subject={formState.subject}
-          grade={formState.grade}
+      <main>
+        <InputForm
+          formState={formState}
+          isLoading={isLoading}
+          onChange={handleFormChange}
+          onSubmit={() => {
+            void handleSubmit();
+          }}
         />
-      )}
-    </main>
+
+        {isLoading && (
+          <p className="app-status no-print" role="status">
+            Anpassar texten …
+          </p>
+        )}
+
+        {error && (
+          <p className="app-error no-print" role="alert">
+            {error}
+          </p>
+        )}
+
+        {worksheet && (
+          <WorksheetPreview
+            worksheet={worksheet}
+            subject={formState.subject}
+            grade={formState.grade}
+          />
+        )}
+      </main>
+    </>
   );
 }
 //*******************************************************************************

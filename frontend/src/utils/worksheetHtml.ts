@@ -8,10 +8,11 @@
 // becoming an element. The edited HTML lives only in React state (RAM) per
 // constitution.md Rule 4.
 //
-// Only Quill-supported block/inline formats are emitted (h2–h4, p, strong, em).
-// Anything else, e.g. <dl> or class attributes, would be stripped by Quill's
-// clipboard matchers on load, so the glossary and questions are expressed as
-// plain paragraphs here.
+// Only Quill-supported block/inline formats are emitted (h2–h4, p, blockquote,
+// strong, em). Anything else, e.g. <dl> or class attributes, would be stripped
+// by Quill's clipboard matchers on load, so the glossary and questions are
+// expressed as plain paragraphs and the reading passage as blockquote lines
+// that index.css frames as one reading box.
 // Affects: frontend/src/components/WorksheetPreview.tsx (calls worksheetToHtml,
 // htmlToPlainText, readingBlocks) and frontend/src/components/QuillEditor.tsx
 // (loads the HTML produced here).
@@ -23,7 +24,9 @@ import type { AdaptationResponse, ComprehensionQuestion } from "../types/textbro
 // Ruled answer space inside the editable document. The structured view draws
 // CSS borders (.answer-line), but Quill cannot carry a styled empty block, so
 // a run of underscores stands in for the line on screen, in print, and on paper.
-const ANSWER_LINE = "_".repeat(48);
+// 72 glyphs at ~0.5em each fill about 605px of the ~670px A4 text column at the
+// sheet's 1.05rem serif; going past ~80 would force a mid-run wrap.
+const ANSWER_LINE = "_".repeat(72);
 
 // Quill's representation of an empty line. Inside .ql-editor every block has
 // margin 0, so section gaps (title -> Ordlista, text -> Läsförståelsefrågor)
@@ -53,6 +56,17 @@ export function escapeHtml(value: string): string {
 //*******************************************************************************
 
 // --- Reading Blocks ---
+
+// The model sometimes prefixes titles and headings with Markdown hashes even
+// though the schema asks for plain strings. Strip them wherever a heading is
+// shown so "# La naturaleza" never reaches the sheet, the editor, or the clipboard.
+//
+// @param heading Title, chunk heading, or # subheading line.
+// @returns The heading text without leading hashes or surrounding whitespace.
+export function stripHeadingMarks(heading: string): string {
+  return heading.replace(/^\s*#+\s*/, "").trim();
+}
+//*******************************************************************************
 
 // A newline is a paragraph the model wrote. A full stop before a new sentence
 // is one too: inside a single <p>, the browser turns that break into a space.
@@ -103,16 +117,24 @@ function splitAfterFullStops(line: string): string[] {
 
 // --- Worksheet -> HTML ---
 
-// Turn one reading body into <h4> subheadings and <p> paragraphs.
+// Turn one reading body into the framed reading box. Quill strips wrapper
+// elements and classes, and <blockquote> is its only container-like block
+// format, so every line of the passage becomes a <blockquote>; index.css fuses
+// consecutive blockquotes into one frame (first line gets the top edge, last
+// line the bottom). A line can hold only one block format in Quill, so #
+// subheadings inside the box are bold lines rather than <h4>, which would
+// break the frame.
+// Affects: frontend/src/index.css (.worksheet-sheet .ql-editor blockquote).
+//
 // @param rawText Adapted text or chunk text with optional # headings.
 // @returns HTML fragment, every string escaped.
 function bodyToHtml(rawText: string): string {
   return readingBlocks(rawText)
     .map((block) => {
       if (block.startsWith("#")) {
-        return `<h4>${escapeHtml(block.replace(/^#+\s*/, ""))}</h4>`;
+        return `<blockquote><strong>${escapeHtml(stripHeadingMarks(block))}</strong></blockquote>`;
       }
-      return `<p>${escapeHtml(block)}</p>`;
+      return `<blockquote>${escapeHtml(block)}</blockquote>`;
     })
     .join("");
 }
@@ -143,7 +165,7 @@ function questionsToHtml(questions: readonly ComprehensionQuestion[]): string {
 // @param worksheet Structured E-level payload from POST /api/adapt.
 // @returns HTML document fragment ready for QuillEditor.
 export function worksheetToHtml(worksheet: AdaptationResponse): string {
-  const parts: string[] = [`<h2>${escapeHtml(worksheet.adapted_title)}</h2>`];
+  const parts: string[] = [`<h2>${escapeHtml(stripHeadingMarks(worksheet.adapted_title))}</h2>`];
 
   // One blank line opens every section so the sheet breathes in the editor
   // and in the .ql-editor preview exactly like the structured render does.
@@ -156,7 +178,7 @@ export function worksheetToHtml(worksheet: AdaptationResponse): string {
 
   if (worksheet.chunks.length > 0) {
     worksheet.chunks.forEach((chunk, index) => {
-      parts.push(BLANK_LINE, `<h3>Del ${index + 1}: ${escapeHtml(chunk.heading)}</h3>`);
+      parts.push(BLANK_LINE, `<h3>Del ${index + 1}: ${escapeHtml(stripHeadingMarks(chunk.heading))}</h3>`);
       parts.push(bodyToHtml(chunk.text));
       if (chunk.questions.length > 0) {
         parts.push("<h4>Kontrollfrågor</h4>");
