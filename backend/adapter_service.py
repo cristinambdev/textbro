@@ -29,11 +29,15 @@ TEXT_MODE_INSTRUCTIONS: dict[TextMode, str] = {
     "simplified": (
         "Skriv om texten på målspråket till E-nivå: använd korta meningar, "
         "aktiv form, vardagsnära men ämneskorrekt språk och tydliga underrubriker. "
-        "Fyll i 'adapted_text' och lämna 'chunks' som en tom lista."
+        "Fyll i 'adapted_text' och lämna 'chunks' som en tom lista. "
+        "Avsluta varje mening med punkt, frågetecken eller utropstecken. "
+        "Skriv varje mening som ett eget stycke, åtskilt med en tom rad."
     ),
     "chunked": (
         "Dela upp texten i 3–5 korta, logiska avsnitt ('chunks') på målspråket. "
         "Under varje avsnitt ska du lägga 1–2 korta kontrollfrågor på stödspråket. "
+        "I varje avsnitts text: avsluta varje mening med . ? eller ! och låt varje "
+        "mening vara ett eget stycke med en tom rad emellan. "
         "Lämna 'adapted_text' som null och den yttre 'questions'-listan tom."
     ),
     "original": (

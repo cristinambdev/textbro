@@ -17,17 +17,61 @@ interface WorksheetPreviewProps {
 
 // --- Helpers ---
 
+// A newline is a paragraph the model wrote. A full stop before a new sentence
+// is one too: inside a single <p>, the browser turns that break into a space.
+//
+// @param rawText Adapted or chunk body, possibly with # headings.
+// @returns Heading lines and paragraph lines in reading order.
+function readingBlocks(rawText: string): string[] {
+  const lines = rawText
+    .replace(/\r\n/g, "\n")
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  const blocks: string[] = [];
+  for (const line of lines) {
+    if (line.startsWith("#")) {
+      blocks.push(line);
+      continue;
+    }
+    blocks.push(...splitAfterFullStops(line));
+  }
+  return blocks;
+}
+//*****************************
+
+// Keep abbreviations such as "t.ex." in the same paragraph. A real sentence
+// ends with . ? or ! and the next sentence starts with a capital or ¿ ¡.
+//
+// @param line One block of student text with no line breaks.
+// @returns One entry per sentence.
+function splitAfterFullStops(line: string): string[] {
+  const pieces = line.split(/(?<=[.!?])\s+(?=[¿¡A-ZÁÉÍÓÚÜÑÅÄÖ])/u);
+  const sentences: string[] = [];
+
+  for (const piece of pieces) {
+    const trimmed = piece.trim();
+    if (!trimmed) {
+      continue;
+    }
+    const previous = sentences.at(-1);
+    if (previous && /\b\p{L}{1,3}[.!?]$/u.test(previous)) {
+      sentences[sentences.length - 1] = `${previous} ${trimmed}`;
+      continue;
+    }
+    sentences.push(trimmed);
+  }
+  return sentences;
+}
+//*****************************
+
 // Render multi-paragraph text cleanly without leaking raw Markdown heading hashes.
 //
 // @param rawText Adapted or chunk body that may contain blank-line paragraphs and # headings.
 // @returns Paragraph and heading elements ready for the printable sheet.
 function renderTextBlocks(rawText: string) {
-  const blocks = rawText
-    .split(/\n{2,}/)
-    .map((block) => block.trim())
-    .filter(Boolean);
-
-  return blocks.map((block, index) => {
+  return readingBlocks(rawText).map((block, index) => {
     if (block.startsWith("#")) {
       const cleanHeading = block.replace(/^#+\s*/, "");
       return (
@@ -59,7 +103,7 @@ function formatWorksheetAsPlainText(worksheet: AdaptationResponse): string {
   if (worksheet.chunks.length > 0) {
     worksheet.chunks.forEach((chunk, index) => {
       lines.push(`${index + 1}. ${chunk.heading}`);
-      lines.push(chunk.text);
+      lines.push(readingBlocks(chunk.text).map((block) => block.replace(/^#+\s*/, "")).join("\n\n"));
       lines.push("");
       chunk.questions.forEach((q, qIdx) => {
         lines.push(`   Fråga ${qIdx + 1}: ${q.question}`);
@@ -70,7 +114,11 @@ function formatWorksheetAsPlainText(worksheet: AdaptationResponse): string {
       lines.push("");
     });
   } else if (worksheet.adapted_text) {
-    lines.push(worksheet.adapted_text);
+    lines.push(
+      readingBlocks(worksheet.adapted_text)
+        .map((block) => block.replace(/^#+\s*/, ""))
+        .join("\n\n")
+    );
     lines.push("");
   }
 
