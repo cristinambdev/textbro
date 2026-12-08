@@ -466,9 +466,7 @@ a {
   justify-content: space-between;
   align-items: flex-start;
   gap: 1rem 1.5rem;
-  margin-bottom: 1.25rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--text-primary);
+  margin-bottom: 1.5rem;
 }
 
 /* Name and date stack on the left and take every pixel the subject/grade block
@@ -488,14 +486,17 @@ a {
   margin: 0;
 }
 
-/* A border grows with the row; underscore characters cannot stretch. Stretch
-   to the line box height so the rule sits just under the baseline, on screen
-   and in print. */
+/* A border grows with the row; underscore characters cannot stretch. The span
+   is empty, so under align-items: baseline flexbox uses its bottom border edge
+   as the baseline: a zero-height box puts the rule exactly on the label's
+   baseline. The small translate drops it a hair so descenders in handwriting
+   have room, without affecting layout on screen or in print. */
 .field-rule {
   flex: 1 1 auto;
-  align-self: stretch;
+  height: 0;
   min-width: 3rem;
   border-bottom: 1px solid var(--text-primary);
+  transform: translateY(0.15em);
 }
 
 /* Subject and grade stay on one line, opposite the name and date. */
@@ -535,6 +536,13 @@ a {
   font-size: 1.15rem;
   font-weight: 600;
   line-height: 1.25;
+}
+
+/* Question headings ("Läsförståelsefrågor", "Kontrollfrågor") mark the switch
+   from reading to writing, so they sit a weight above the text subheadings. */
+.questions-section h3,
+.chunk-questions h4 {
+  font-weight: 700;
 }
 
 .reading-body p {
@@ -607,8 +615,10 @@ a {
   margin: 0.35rem 0 0;
 }
 
+/* The first rule already sits a full line height (1.85rem) below, so the
+   writing block needs almost no extra margin after the sentence starter. */
 .answer-lines {
-  margin-top: 0.85rem;
+  margin-top: 0.1rem;
 }
 
 .answer-line {
