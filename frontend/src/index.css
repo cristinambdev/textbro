@@ -277,16 +277,15 @@ a {
   color: var(--text-secondary);
 }
 
-/* The native picker otherwise paints a browser-default button. Soft blue keeps
-   it in the logo palette while the filename chip stays yellow, so the two
-   controls read as picker + selection rather than one blended line. */
+/* The picker matches the header wordmark's deep navy rather than introducing a
+   second accent; the yellow chip then reads clearly as the chosen file. */
 .file-input::file-selector-button {
   margin-right: 0;
   padding: 0.55rem 0.9rem;
-  border: 1px solid var(--brand-blue);
+  border: 1px solid var(--brand-navy);
   border-radius: 8px;
-  background: var(--brand-blue);
-  color: var(--brand-navy);
+  background: var(--brand-navy);
+  color: #ffffff;
   font: inherit;
   font-size: 1rem;
   line-height: 1.2;
@@ -294,9 +293,8 @@ a {
 }
 
 .file-input::file-selector-button:hover {
-  background: var(--brand-navy);
-  border-color: var(--brand-navy);
-  color: #ffffff;
+  background: #0b2141;
+  border-color: #0b2141;
 }
 
 /* Only the filename carries the highlight; the picker button above stays
