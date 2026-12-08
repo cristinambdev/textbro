@@ -1,14 +1,12 @@
-/**
- * Teacher configuration form for Textbro's E-level worksheet generator.
- *
- * Renders the source input (pasted text or in-memory file upload) together with
- * grade, subject, language, text mode, and scaffold options (US1/US2). The
- * component is fully controlled: App.tsx owns the AdaptationFormState and
- * receives partial field updates through onChange, so no form library is used.
- * Influences: frontend/src/App.tsx (owns formState/onChange/onSubmit),
- * frontend/src/types/textbro.ts (AdaptationFormState, TextMode), backend/main.py
- * (Form field names and defaults), and frontend/src/index.css (.no-print styles).
- */
+// Teacher configuration form for Textbro's E-level worksheet generator.
+//
+// Renders the source input (pasted text or in-memory file upload) together with
+// grade, subject, language, text mode, and scaffold options (US1/US2). The
+// component is fully controlled: App.tsx owns the AdaptationFormState and
+// receives partial field updates through onChange, so no form library is used.
+// Affects: frontend/src/App.tsx (owns formState/onChange/onSubmit),
+// frontend/src/types/textbro.ts (AdaptationFormState, TextMode), backend/main.py
+// (Form field names and defaults), and frontend/src/index.css (.no-print styles).
 
 import type { ChangeEvent, SubmitEvent } from "react";
 import type { AdaptationFormState, TextMode } from "../types/textbro";
@@ -16,14 +14,14 @@ import type { AdaptationFormState, TextMode } from "../types/textbro";
 // --- Props ---
 
 interface InputFormProps {
-  /** Current teacher configuration, owned by App.tsx. */
-  formState: AdaptationFormState;
-  /** True while adaptText() is in flight; disables resubmission. */
-  isLoading: boolean;
-  /** Apply a partial change to the shared form state. */
-  onChange: (updated: Partial<AdaptationFormState>) => void;
-  /** Trigger the adaptation request from the parent. */
-  onSubmit: () => void;
+  // Current teacher configuration, owned by App.tsx.
+  readonly formState: AdaptationFormState;
+  // True while adaptText() is in flight; disables resubmission.
+  readonly isLoading: boolean;
+  // Apply a partial change to the shared form state.
+  readonly onChange: (updated: Partial<AdaptationFormState>) => void;
+  // Trigger the adaptation request from the parent.
+  readonly onSubmit: () => void;
 }
 
 // --- Options ---
@@ -75,27 +73,35 @@ const ACCEPTED_FILE_TYPES = ".txt,.pdf,.docx";
 
 // --- Helpers ---
 
-//Read the first selected file from a file input change event.
+// Read the first selected file from a file input change event.
 // @param event Native change event fired by the file input.
 // @returns The chosen file, or null when the picker was cancelled or emptied.
-
 function getSelectedFile(event: ChangeEvent<HTMLInputElement>): File | null {
   return event.target.files?.[0] ?? null;
 }
-/*******************************************************************************/
+//*****************************
+
 // --- Main Component ---
 
+// Collect teacher choices and hand them to App.tsx without owning the request.
+//
+// @param formState Current teacher configuration, owned by App.tsx.
+// @param isLoading True while adaptText() is in flight.
+// @param onChange Apply a partial change to the shared form state.
+// @param onSubmit Trigger the adaptation request from the parent.
+// @returns The controlled configuration form.
 export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFormProps) {
   // The backend rejects empty requests, so the button stays disabled until the
   // teacher has pasted text or picked a file. This mirrors backend/main.py.
   const hasSourceText = formState.text.trim().length > 0 || formState.file !== null;
 
   // Submit the configuration to the parent without a browser page reload.
-   // @param event Native form submit event.
+  // @param event Native form submit event.
   function handleSubmit(event: SubmitEvent<HTMLFormElement>): void {
     event.preventDefault();
     onSubmit();
   }
+  //*****************************
 
   return (
     <form className="input-form no-print" onSubmit={handleSubmit}>
@@ -107,7 +113,8 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
         </p>
       </header>
 
-      {/* --- Source Text & File (US1) --- */}
+      {// --- Source Text & File (US1) ---
+      }
       <section className="form-section">
         <label className="form-label" htmlFor="source-text">
           Källtext
@@ -136,8 +143,9 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
           aldrig på disk.
         </p>
 
-        {/* Backend gives an uploaded file priority over pasted text; say so to
-            avoid surprises when both are provided. */}
+        {// Backend gives an uploaded file priority over pasted text; say so to
+        // avoid surprises when both are provided.
+        }
         {formState.file && formState.text.trim().length > 0 && (
           <p className="form-hint form-hint-warning">
             Du har både klistrat in text och valt en fil – filen används.
@@ -148,7 +156,8 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
         )}
       </section>
 
-      {/* --- Target Group, Subject & Languages (US1) --- */}
+      {// --- Target Group, Subject & Languages (US1) ---
+      }
       <section className="form-section">
         <div className="form-row">
           <div className="form-field">
@@ -232,7 +241,8 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
         </div>
       </section>
 
-      {/* --- Text Mode (US2) --- */}
+      {// --- Text Mode (US2) ---
+      }
       <section className="form-section">
         <fieldset className="form-fieldset">
           <legend className="form-legend">Textläge</legend>
@@ -264,7 +274,8 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
         </fieldset>
       </section>
 
-      {/* --- Optional Scaffolds (US2) --- */}
+      {// --- Optional Scaffolds (US2) ---
+      }
       <section className="form-section">
         <fieldset className="form-fieldset">
           <legend className="form-legend">Stöd i elevbladet</legend>
@@ -317,7 +328,8 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
         </fieldset>
       </section>
 
-      {/* --- Submit --- */}
+      {// --- Submit ---
+      }
       <div className="form-actions">
         <button
           type="submit"
@@ -331,3 +343,4 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
     </form>
   );
 }
+//*****************************

@@ -2,7 +2,7 @@
 
 Satisfies constitution.md Rule 4 (Privacy by Design) by reading file bytes
 directly from RAM without writing temporary files to disk.
-Influences: backend/main.py (called by the /api/adapt endpoint).
+Affects: backend/main.py (called by the /api/adapt endpoint).
 """
 
 import io

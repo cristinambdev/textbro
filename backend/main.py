@@ -2,7 +2,7 @@
 
 Keeps HTTP request handling thin by delegating file extraction to file_parser.py
 and pedagogical AI adaptation to adapter_service.py.
-Influences: frontend/src/ (API contract for POST /api/adapt and GET /api/health).
+Affects: frontend/src/ (API contract for POST /api/adapt and GET /api/health).
 """
 
 from dotenv import load_dotenv

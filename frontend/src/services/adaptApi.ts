@@ -1,11 +1,9 @@
-/**
- * HTTP client for communicating with Textbro's FastAPI backend.
- *
- * Uses native browser fetch() and FormData so text inputs and binary file
- * uploads (.txt, .pdf, .docx) share a single multipart request without extra
- * HTTP client dependencies.
- * Influences: frontend/src/App.tsx (caller) and backend/main.py (POST /api/adapt).
- */
+// HTTP client for communicating with Textbro's FastAPI backend.
+//
+// Uses native browser fetch() and FormData so text inputs and binary file
+// uploads (.txt, .pdf, .docx) share a single multipart request without extra
+// HTTP client dependencies.
+// Affects: frontend/src/App.tsx (caller) and backend/main.py (POST /api/adapt).
 
 import type { AdaptationFormState, AdaptationResponse } from "../types/textbro";
 
@@ -14,12 +12,10 @@ const API_BASE_URL = "http://127.0.0.1:8000";
 
 // --- Helpers ---
 
-/**
- * Convert typed teacher form state into a multipart FormData payload.
- *
- * @param formState Current teacher inputs, text mode, and scaffold toggles.
- * @returns FormData ready for FastAPI's Form(...) and File(...) parameters.
- */
+// Convert typed teacher form state into a multipart FormData payload.
+//
+// @param formState Current teacher inputs, text mode, and scaffold toggles.
+// @returns FormData ready for FastAPI's Form(...) and File(...) parameters.
 function buildAdaptFormData(formState: AdaptationFormState): FormData {
   const formData = new FormData();
 
@@ -44,16 +40,15 @@ function buildAdaptFormData(formState: AdaptationFormState): FormData {
 
   return formData;
 }
+//*****************************
 
 // --- API Calls ---
 
-/**
- * Send source text or an uploaded file to POST /api/adapt and return the worksheet.
- *
- * @param formState Validated teacher configuration from the input form.
- * @returns Structured E-level worksheet matching AdaptationResponse.
- * @throws Error with a Swedish message if validation or AI generation fails.
- */
+// Send source text or an uploaded file to POST /api/adapt and return the worksheet.
+//
+// @param formState Validated teacher configuration from the input form.
+// @returns Structured E-level worksheet matching AdaptationResponse.
+// @throws Error with a Swedish message if validation or AI generation fails.
 export async function adaptText(formState: AdaptationFormState): Promise<AdaptationResponse> {
   const body = buildAdaptFormData(formState);
 
@@ -78,3 +73,4 @@ export async function adaptText(formState: AdaptationFormState): Promise<Adaptat
 
   return (await response.json()) as AdaptationResponse;
 }
+//*****************************

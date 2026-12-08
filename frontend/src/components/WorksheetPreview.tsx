@@ -1,13 +1,11 @@
-/**
- * Printable E-level student worksheet renderer for Textbro.
- *
- * Displays the adapted or chunked text, optional glossary, and comprehension
- * questions with sentence starters and ruled writing lines for A4 printing.
- * Influences: frontend/src/App.tsx (parent) and frontend/src/index.css (@media print).
- */
+// Printable E-level student worksheet renderer for Textbro.
+//
+// Displays the adapted or chunked text, optional glossary, and comprehension
+// questions with sentence starters and ruled writing lines for A4 printing.
+// Affects: frontend/src/App.tsx (parent) and frontend/src/index.css (@media print).
 
 import { useState } from "react";
-import type { AdaptationResponse, ComprehensionQuestion} from "../types/textbro";
+import type { AdaptationResponse, ComprehensionQuestion } from "../types/textbro";
 
 // --- Types ---
 
@@ -19,7 +17,10 @@ interface WorksheetPreviewProps {
 
 // --- Helpers ---
 
-//Render multi-paragraph text cleanly without leaking raw Markdown heading hashes.
+// Render multi-paragraph text cleanly without leaking raw Markdown heading hashes.
+//
+// @param rawText Adapted or chunk body that may contain blank-line paragraphs and # headings.
+// @returns Paragraph and heading elements ready for the printable sheet.
 function renderTextBlocks(rawText: string) {
   const blocks = rawText
     .split(/\n{2,}/)
@@ -38,9 +39,12 @@ function renderTextBlocks(rawText: string) {
     return <p key={index}>{block}</p>;
   });
 }
+//*****************************
 
-//****************************************************************************************************
 // Format the full worksheet as plain text for quick clipboard pasting into LMS/Docs.
+//
+// @param worksheet Structured E-level payload from POST /api/adapt.
+// @returns A single plain-text string with title, glossary, body, and questions.
 function formatWorksheetAsPlainText(worksheet: AdaptationResponse): string {
   const lines: string[] = [worksheet.adapted_title.toUpperCase(), ""];
 
@@ -82,12 +86,15 @@ function formatWorksheetAsPlainText(worksheet: AdaptationResponse): string {
 
   return lines.join("\n").trim();
 }
-
-//****************************************************************************************************
+//*****************************
 
 // --- Subcomponents ---
 
-function QuestionList({ questions,}: { questions: ComprehensionQuestion[];}) {
+// Shared question layout so chunk check-ins and final questions print the same way.
+//
+// @param questions E-level questions, optionally with a sentence starter.
+// @returns An ordered list with starters and ruled answer lines.
+function QuestionList({ questions }: Readonly<{ questions: readonly ComprehensionQuestion[] }>) {
   return (
     <ol className="question-list">
       {questions.map((item, index) => (
@@ -105,7 +112,8 @@ function QuestionList({ questions,}: { questions: ComprehensionQuestion[];}) {
             </p>
           )}
 
-          {/* Ruled lines appear on paper printouts for handwritten student answers */}
+          {// Ruled lines appear on paper printouts for handwritten student answers
+          }
           <div className="answer-lines" aria-hidden="true">
             <div className="answer-line" />
             <div className="answer-line" />
@@ -115,12 +123,20 @@ function QuestionList({ questions,}: { questions: ComprehensionQuestion[];}) {
     </ol>
   );
 }
+//*****************************
 
 // --- Main Component ---
 
+// Show the generated worksheet on screen and offer copy plus print.
+//
+// @param worksheet Structured E-level payload from POST /api/adapt.
+// @param subject Teacher-selected subject, printed in the sheet header.
+// @param grade Teacher-selected grade, printed in the sheet header.
+// @returns The preview toolbar and the printable A4 sheet.
 export function WorksheetPreview({ worksheet,subject, grade,}: WorksheetPreviewProps) {
   const [copied, setCopied] = useState(false);
 
+  // Copy a plain-text version so teachers can paste into an LMS without the print layout.
   async function handleCopyText() {
     try {
       const plainText = formatWorksheetAsPlainText(worksheet);
@@ -131,10 +147,12 @@ export function WorksheetPreview({ worksheet,subject, grade,}: WorksheetPreviewP
       // Clipboard API may be blocked in non-HTTPS contexts; ignore silently.
     }
   }
+  //*****************************
 
   return (
     <section className="worksheet-wrapper" aria-label="Genererat elevblad">
-      {/* Screen-only toolbar hidden during printing */}
+      {// Screen-only toolbar hidden during printing
+      }
       <div className="worksheet-toolbar no-print">
         <span className="toolbar-label">Förhandsgranskning av elevblad</span>
         <div className="toolbar-actions">
@@ -155,7 +173,8 @@ export function WorksheetPreview({ worksheet,subject, grade,}: WorksheetPreviewP
         </div>
       </div>
 
-      {/* Printable A4 student document */}
+      {// Printable A4 student document
+      }
       <article className="worksheet-sheet">
         <header className="sheet-header">
           <div className="student-fields">
@@ -171,7 +190,8 @@ export function WorksheetPreview({ worksheet,subject, grade,}: WorksheetPreviewP
 
         <h2 className="sheet-title">{worksheet.adapted_title}</h2>
 
-        {/* Optional Glossary placed before the text as pre-reading support */}
+        {// Optional Glossary placed before the text as pre-reading support
+        }
         {worksheet.glossary.length > 0 && (
           <section className="sheet-section glossary-box">
             <h3>Ordlista</h3>
@@ -186,7 +206,8 @@ export function WorksheetPreview({ worksheet,subject, grade,}: WorksheetPreviewP
           </section>
         )}
 
-        {/* Mode A: Chunked text with inline check-in questions */}
+        {// Mode A: Chunked text with inline check-in questions
+        }
         {worksheet.chunks.length > 0 && (
           <div className="chunks-container">
             {worksheet.chunks.map((chunk, index) => (
@@ -208,14 +229,16 @@ export function WorksheetPreview({ worksheet,subject, grade,}: WorksheetPreviewP
           </div>
         )}
 
-        {/* Mode B & C: Continuous simplified or verbatim original text */}
+        {// Mode B & C: Continuous simplified or verbatim original text
+        }
         {worksheet.chunks.length === 0 && worksheet.adapted_text && (
           <section className="sheet-section reading-body">
             {renderTextBlocks(worksheet.adapted_text)}
           </section>
         )}
 
-        {/* Bottom comprehension questions (for non-chunked modes) */}
+        {// Bottom comprehension questions (for non-chunked modes)
+        }
         {worksheet.questions.length > 0 && (
           <section className="sheet-section questions-section">
             <h3>Läsförståelsefrågor</h3>
@@ -226,3 +249,4 @@ export function WorksheetPreview({ worksheet,subject, grade,}: WorksheetPreviewP
     </section>
   );
 }
+//*****************************

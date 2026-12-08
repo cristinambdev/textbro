@@ -1,3 +1,11 @@
+"""Pydantic data contracts for Textbro's Gemini JSON output.
+
+These models are the structured-output schema sent to Gemini and the JSON body
+returned by POST /api/adapt. Field names and nullability must stay identical
+to frontend/src/types/textbro.ts.
+Affects: frontend/src/types/textbro.ts, backend/adapter_service.py, and backend/main.py.
+"""
+
 from pydantic import BaseModel, Field
 
 

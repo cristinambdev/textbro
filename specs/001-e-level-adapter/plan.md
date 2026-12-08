@@ -1,7 +1,7 @@
 # Technical Plan: 001 - Modular E-Level Reading Comprehension Adapter
 
 **Spec**: `specs/001-e-level-adapter/spec.md`
-**Constraints**: `constitution.md` (RAM-only processing, zero external UI/HTTP libraries) & `AGENTS.md` (header docstrings with `Influences:`)
+**Constraints**: `constitution.md` (RAM-only processing, zero external UI/HTTP libraries) & `AGENTS.md` (header docstrings with `Affects:`)
 
 ## Architecture Overview
 - **Backend (`backend/`)**: Stateless FastAPI service (`main.py`) parsing `.txt`, `.pdf`, and `.docx` in RAM (`file_parser.py`) and calling Gemini structured output (`adapter_service.py`) to return `AdaptationResponse` (`schemas.py`).

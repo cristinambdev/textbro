@@ -2,7 +2,7 @@
 
 Kept intentionally free of FastAPI web imports so core adaptation logic stays
 plain, testable Python.
-Influences: backend/main.py (caller) and backend/schemas.py (response contract).
+Affects: backend/main.py (caller) and backend/schemas.py (response contract).
 """
 
 import os

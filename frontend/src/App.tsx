@@ -1,3 +1,9 @@
+// Root view for Textbro's E-level worksheet generator.
+// Affects: frontend/src/main.tsx (mounts this component).
+
+// Render the application shell. Later screens plug in under this main element.
+//
+// @returns The top-level page heading for the worksheet generator.
 export function App() {
   return (
     <main>
@@ -6,5 +12,6 @@ export function App() {
     </main>
   );
 }
+//*****************************
 
 export default App;
