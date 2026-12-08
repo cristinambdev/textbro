@@ -136,7 +136,11 @@ export function App() {
             <p>Anpassa skoltexter till E-nivå.</p>
           </div>
         </div>
-        <button type="button" className="secondary-btn" onClick={handleUseSampleText}>
+        <button
+          type="button"
+          className="secondary-btn sample-btn"
+          onClick={handleUseSampleText}
+        >
           Testa med exempeltext
         </button>
       </header>

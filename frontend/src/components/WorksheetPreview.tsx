@@ -221,8 +221,14 @@ export function WorksheetPreview({ worksheet, subject, grade }: WorksheetPreview
       <article className="worksheet-sheet" lang="und" spellCheck={false} translate="no">
         <header className="sheet-header">
           <div className="student-fields">
-            <span>Namn: ____________________________</span>
-            <span>Datum: ________________</span>
+            <p className="student-field">
+              <span>Namn:</span>
+              <span className="field-rule" aria-hidden="true" />
+            </p>
+            <p className="student-field">
+              <span>Datum:</span>
+              <span className="field-rule" aria-hidden="true" />
+            </p>
           </div>
           <div className="sheet-meta">
             <span>{subject}</span>

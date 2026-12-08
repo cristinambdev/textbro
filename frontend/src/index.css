@@ -160,6 +160,22 @@ a {
   border-color: var(--brand-navy);
 }
 
+/* The one-click demo borrows the light blue dot from the logo so it stands
+   apart from the neutral toolbar buttons without competing with the navy
+   primary action. Hover matches the file picker's navy state. */
+.sample-btn {
+  background: var(--brand-blue);
+  border-color: var(--brand-blue);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.sample-btn:hover {
+  background: var(--brand-navy);
+  border-color: var(--brand-navy);
+  color: #ffffff;
+}
+
 .primary-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
@@ -455,13 +471,31 @@ a {
   border-bottom: 1px solid var(--text-primary);
 }
 
-/* Name above date, both on the left. The group stays only as wide as the
-   longer line so subject and year can sit on the right. */
+/* Name and date stack on the left and take every pixel the subject/grade block
+   on the right does not use, so the writing rules reach the full sheet width. */
 .student-fields {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
-  align-items: flex-start;
   gap: 0.45rem;
+  min-width: 0;
+}
+
+.student-field {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+/* A border grows with the row; underscore characters cannot stretch. Stretch
+   to the line box height so the rule sits just under the baseline, on screen
+   and in print. */
+.field-rule {
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-width: 3rem;
+  border-bottom: 1px solid var(--text-primary);
 }
 
 /* Subject and grade stay on one line, opposite the name and date. */
@@ -631,6 +665,14 @@ a {
   }
 
   .no-print {
+    display: none !important;
+  }
+
+  /* Browser extensions (readers, translators, password managers) append their
+     own overlays directly to <body>, outside #root, and Chrome prints them.
+     One such overlay, a 32px red icon at 30% opacity, showed up on page 2 of
+     a saved PDF. Only the app tree may reach paper. */
+  body > :not(#root) {
     display: none !important;
   }
 
