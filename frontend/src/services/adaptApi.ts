@@ -40,7 +40,7 @@ function buildAdaptFormData(formState: AdaptationFormState): FormData {
 
   return formData;
 }
-//*****************************
+//*******************************************************************************
 
 // --- API Calls ---
 
@@ -73,4 +73,4 @@ export async function adaptText(formState: AdaptationFormState): Promise<Adaptat
 
   return (await response.json()) as AdaptationResponse;
 }
-//*****************************
+//*******************************************************************************

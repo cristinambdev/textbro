@@ -2,16 +2,34 @@
 /* --- Tokens --- */
 
 :root {
-  --desk: #f5f7fa;
-  --paper: #ffffff;
-  --ink: #0f172a;
-  --muted: #475569;
-  --spruce: #1b5e54;
-  --tint: #eef6f4;
-  --rule: #dbe2ea;
-  --card-edge: #e2e8f0;
-  --caution: #7a3b32;
-  --face-ui: Nunito, -apple-system, "Segoe UI", sans-serif;
+  /* --- Logo palette (brand) --- */
+  --brand-navy: #102c55;
+  --brand-blue: #82aeea;
+  --brand-coral: #e98d7d;
+  --brand-lavender: #b49adb;
+  --brand-yellow: #f2c66e;
+
+  /* --- Surfaces & lines --- */
+  --background: #f7f8fc;
+  --surface: #ffffff;
+  --border: #e5e9f0;
+  /* Navy-tinted wash for hovers and the selected mode card. */
+  --tint: #eef2f9;
+  --link: #477fcb;
+
+  /* --- Text --- */
+  --text-primary: #102c55;
+  /* One step darker than the #7a8495 suggestion so hint text clears WCAG AA
+     (4.5:1) on --background while keeping the same muted tone. */
+  --text-secondary: #66707f;
+  /* Darkened coral: the logo coral (#e98d7d) is too light for body-size error
+     text on white, so text uses this shade while the border keeps the brand hue. */
+  --danger: #a8432f;
+
+  /* --- Type --- */
+  --face-brand: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --face-ui: "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* The printable worksheet keeps a reading serif; only its title uses the brand face. */
   --face-sheet: "Sitka Text", "Iowan Old Style", Palatino, "Palatino Linotype", serif;
 }
 
@@ -25,8 +43,8 @@
 
 body {
   margin: 0;
-  background: var(--desk);
-  color: var(--ink);
+  background: var(--background);
+  color: var(--text-primary);
   font-family: var(--face-ui);
   font-size: 1rem;
   line-height: 1.5;
@@ -38,8 +56,12 @@ main {
   padding-block: 1.75rem 3rem;
 }
 
+a {
+  color: var(--link);
+}
+
 :focus-visible {
-  outline: 2px solid var(--spruce);
+  outline: 2px solid var(--link);
   outline-offset: 2px;
 }
 
@@ -55,17 +77,17 @@ main {
 
 .app-header h1 {
   margin: 0;
-  font-family: var(--face-ui);
+  font-family: var(--face-brand);
   font-size: 1.75rem;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
 }
 
 .app-header p {
   margin: 0.35rem 0 0;
   max-width: 36rem;
-  color: var(--muted);
+  color: var(--text-secondary);
 }
 
 /* Logo and wordmark travel together, so the header keeps them as one flex item
@@ -95,14 +117,14 @@ main {
 }
 
 .app-status {
-  color: var(--spruce);
+  color: var(--brand-navy);
 }
 
 .app-error {
   margin: 1rem 0 0;
   padding-left: 0.75rem;
-  border-left: 3px solid var(--caution);
-  color: var(--caution);
+  border-left: 3px solid var(--brand-coral);
+  color: var(--danger);
 }
 
 /* --- Buttons --- */
@@ -117,25 +139,25 @@ main {
 }
 
 .primary-btn {
-  background: var(--spruce);
+  background: var(--brand-navy);
   color: #ffffff;
-  border: 1px solid var(--spruce);
+  border: 1px solid var(--brand-navy);
 }
 
 .primary-btn:hover:not(:disabled) {
-  background: #164a42;
-  border-color: #164a42;
+  background: #0b2141;
+  border-color: #0b2141;
 }
 
 .secondary-btn {
   background: #ffffff;
-  color: var(--ink);
-  border: 1px solid var(--rule);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
 }
 
 .secondary-btn:hover {
   background: var(--tint);
-  border-color: var(--spruce);
+  border-color: var(--brand-navy);
 }
 
 .primary-btn:disabled {
@@ -150,14 +172,16 @@ main {
   flex-direction: column;
   gap: 2rem;
   padding: 2rem;
-  background: var(--paper);
-  border: 1px solid var(--card-edge);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 28px rgba(15, 23, 42, 0.06);
+  box-shadow: 0 1px 2px rgba(16, 44, 85, 0.05), 0 10px 28px rgba(16, 44, 85, 0.07);
 }
 
+/* The intro runs the full card width so it lines up with the source textarea
+   and the action row below instead of stopping at a measure limit. */
 .form-header {
-  max-width: 62ch;
+  max-width: none;
 }
 
 .form-title {
@@ -170,8 +194,9 @@ main {
 }
 
 .form-intro {
+  width: 100%;
   margin: 0.4rem 0 0;
-  color: var(--muted);
+  color: var(--text-secondary);
 }
 
 /* Sections share the card's gap instead of hairline rules, so the workbench
@@ -221,10 +246,10 @@ main {
 .select-input {
   width: 100%;
   padding: 0.55rem 0.7rem;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border);
   border-radius: 8px;
   background: #ffffff;
-  color: var(--ink);
+  color: var(--text-primary);
   font: inherit;
 }
 
@@ -234,39 +259,67 @@ main {
   line-height: 1.5;
 }
 
+/* Picker button and filename chip share a row and wrap on narrow cards. */
+.file-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+/* The native control paints its filename with no way to colour only that
+   fragment, so the text is collapsed here (font-size: 0) and re-rendered as
+   .file-name-chip. The pseudo-element below restores the button's own size. */
 .file-input {
   max-width: 100%;
   font: inherit;
-  color: var(--muted);
+  font-size: 0;
+  color: var(--text-secondary);
 }
 
-/* The native picker otherwise paints a browser-default button. Matching it to
-   .secondary-btn keeps upload looking like the rest of the workbench. */
+/* The native picker otherwise paints a browser-default button. Soft blue keeps
+   it in the logo palette while the filename chip stays yellow, so the two
+   controls read as picker + selection rather than one blended line. */
 .file-input::file-selector-button {
-  margin-right: 0.85rem;
+  margin-right: 0;
   padding: 0.55rem 0.9rem;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--brand-blue);
   border-radius: 8px;
-  background: #ffffff;
-  color: var(--ink);
+  background: var(--brand-blue);
+  color: var(--brand-navy);
   font: inherit;
+  font-size: 1rem;
   line-height: 1.2;
   cursor: pointer;
 }
 
 .file-input::file-selector-button:hover {
-  background: var(--tint);
-  border-color: var(--spruce);
+  background: var(--brand-navy);
+  border-color: var(--brand-navy);
+  color: #ffffff;
+}
+
+/* Only the filename carries the highlight; the picker button above stays
+   neutral so the eye lands on what was chosen. Warm yellow keeps navy text at
+   ~8.5:1 contrast, so the chip stays readable at body size. */
+.file-name-chip {
+  max-width: 100%;
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  background: var(--brand-yellow);
+  color: var(--brand-navy);
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .form-hint {
   margin: 0;
   max-width: 62ch;
-  color: var(--muted);
+  color: var(--text-secondary);
 }
 
 .form-hint-warning {
-  color: var(--caution);
+  color: var(--danger);
 }
 
 .mode-options {
@@ -280,20 +333,36 @@ main {
   gap: 0.65rem;
   margin: 0;
   padding: 0.75rem 0.8rem;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border);
   border-radius: 8px;
   background: #ffffff;
   cursor: pointer;
 }
 
 .mode-option-active {
-  border-color: var(--spruce);
+  border-color: var(--brand-navy);
   background: var(--tint);
+}
+
+/* Each mode borrows one dot from the logo, so the three choices read as a set:
+   soft blue for the full rewrite, lavender for the chunks, warm yellow for the
+   untouched original. Coral stays reserved for error feedback. These rules sit
+   after .mode-option-active so the colored left edge survives the active state. */
+.mode-option-simplified {
+  border-left: 4px solid var(--brand-blue);
+}
+
+.mode-option-chunked {
+  border-left: 4px solid var(--brand-lavender);
+}
+
+.mode-option-original {
+  border-left: 4px solid var(--brand-yellow);
 }
 
 .mode-radio {
   margin-top: 0.25rem;
-  accent-color: var(--spruce);
+  accent-color: var(--brand-navy);
 }
 
 .mode-text,
@@ -306,7 +375,7 @@ main {
 .mode-description,
 .toggle-description {
   font-weight: 400;
-  color: var(--muted);
+  color: var(--text-secondary);
 }
 
 .toggle-group {
@@ -323,7 +392,7 @@ main {
 
 .toggle-option input {
   margin-top: 0.25rem;
-  accent-color: var(--spruce);
+  accent-color: var(--brand-navy);
 }
 
 .form-actions {
@@ -346,7 +415,7 @@ main {
 }
 
 .toolbar-label {
-  color: var(--muted);
+  color: var(--text-secondary);
 }
 
 .toolbar-actions {
@@ -369,12 +438,12 @@ main {
   margin-inline: auto;
   padding: 16mm 16mm 18mm;
   background: #ffffff;
-  color: var(--ink);
+  color: var(--text-primary);
   font-family: var(--face-sheet);
   font-size: 1.05rem;
   line-height: 1.55;
-  border: 1px solid var(--card-edge);
-  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 32px rgba(16, 44, 85, 0.1);
 }
 
 .sheet-header {
@@ -385,7 +454,7 @@ main {
   gap: 1rem 1.5rem;
   margin-bottom: 1.25rem;
   padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--ink);
+  border-bottom: 1px solid var(--text-primary);
 }
 
 /* Name above date, both on the left. The group stays only as wide as the
@@ -409,9 +478,10 @@ main {
 
 .sheet-title {
   margin: 0 0 1rem;
+  font-family: var(--face-brand);
   font-size: 1.75rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-weight: 800;
+  letter-spacing: -0.015em;
   line-height: 1.2;
 }
 
@@ -511,7 +581,7 @@ main {
 
 .answer-line {
   height: 1.85rem;
-  border-bottom: 1px solid var(--ink);
+  border-bottom: 1px solid var(--text-primary);
 }
 
 /* --- Narrow desk --- */
@@ -554,12 +624,12 @@ main {
 
 @media print {
   :root {
-    --desk: #fff;
-    --paper: #fff;
-    --ink: #000;
-    --spruce: #000;
-    --rule: #000;
-    --caution: #000;
+    --background: #fff;
+    --surface: #fff;
+    --text-primary: #000;
+    --brand-navy: #000;
+    --border: #000;
+    --danger: #000;
   }
 
   .no-print {

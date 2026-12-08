@@ -63,7 +63,7 @@ function toSwedishErrorMessage(err: unknown): string {
   }
   return "Något gick fel vid anpassningen av texten.";
 }
-//*****************************
+//*******************************************************************************
 
 // --- Main Component ---
 
@@ -88,7 +88,7 @@ export function App() {
     }));
     setError(null);
   }
-  //*****************************
+  //*******************************************************************************
 
   // Apply one field change from InputForm without letting the form own the state.
   //
@@ -96,7 +96,7 @@ export function App() {
   function handleFormChange(updated: Partial<AdaptationFormState>): void {
     setFormState((current) => ({ ...current, ...updated }));
   }
-  //*****************************
+  //*******************************************************************************
 
   // Ask the backend for a worksheet and keep the previous sheet if the call fails.
   async function handleSubmit(): Promise<void> {
@@ -116,7 +116,7 @@ export function App() {
       setIsLoading(false);
     }
   }
-  //*****************************
+  //*******************************************************************************
 
   return (
     <main>
@@ -172,6 +172,6 @@ export function App() {
     </main>
   );
 }
-//*****************************
+//*******************************************************************************
 
 export default App;

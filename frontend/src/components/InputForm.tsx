@@ -79,7 +79,7 @@ const ACCEPTED_FILE_TYPES = ".txt,.pdf,.docx";
 function getSelectedFile(event: ChangeEvent<HTMLInputElement>): File | null {
   return event.target.files?.[0] ?? null;
 }
-//*****************************
+//*******************************************************************************
 
 // --- Main Component ---
 
@@ -101,7 +101,7 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
     event.preventDefault();
     onSubmit();
   }
-  //*****************************
+  //*******************************************************************************
 
   return (
     <form className="input-form no-print" onSubmit={handleSubmit}>
@@ -116,12 +116,12 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
       {// --- Source Text & File (US1) ---
       }
       <section className="form-section">
-        <label className="form-label" htmlFor="source-text">
-          Källtext
-        </label>
+        {/* The visible "Källtext" label is gone to keep the card compact; the
+            aria-label preserves the accessible name for screen readers. */}
         <textarea
           id="source-text"
           className="text-input source-text"
+          aria-label="Källtext"
           value={formState.text}
           rows={10}
           placeholder="Klistra in texten som ska anpassas här …"
@@ -131,13 +131,20 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
         <label className="form-label" htmlFor="source-file">
           … eller ladda upp en fil
         </label>
-        <input
-          id="source-file"
-          className="file-input"
-          type="file"
-          accept={ACCEPTED_FILE_TYPES}
-          onChange={(event) => onChange({ file: getSelectedFile(event) })}
-        />
+        <div className="file-row">
+          <input
+            id="source-file"
+            className="file-input"
+            type="file"
+            accept={ACCEPTED_FILE_TYPES}
+            onChange={(event) => onChange({ file: getSelectedFile(event) })}
+          />
+          {/* A native file input cannot colour just its filename, so the control's
+              own text is collapsed in CSS and the name is shown as a palette chip. */}
+          {formState.file && (
+            <span className="file-name-chip">{formState.file.name}</span>
+          )}
+        </div>
         <p className="form-hint">
           Tillåtna format: .txt, .pdf och .docx. Filen bearbetas i minnet och sparas
           aldrig på disk.
@@ -248,11 +255,9 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
             {TEXT_MODE_OPTIONS.map((option) => (
               <label
                 key={option.value}
-                className={
-                  formState.text_mode === option.value
-                    ? "mode-option mode-option-active"
-                    : "mode-option"
-                }
+                className={`mode-option mode-option-${option.value}${
+                  formState.text_mode === option.value ? " mode-option-active" : ""
+                }`}
               >
                 <input
                   className="mode-radio"
@@ -341,4 +346,4 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
     </form>
   );
 }
-//*****************************
+//*******************************************************************************

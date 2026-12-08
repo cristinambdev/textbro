@@ -2,10 +2,19 @@
 //
 // Displays the adapted or chunked text, optional glossary, and comprehension
 // questions with sentence starters and ruled writing lines for A4 printing.
-// Affects: frontend/src/App.tsx (parent) and frontend/src/index.css (@media print).
+// A "Redigera elevblad" / "Klar" toggle swaps the sheet body for a Quill
+// editor. The teacher's edited HTML is held only in component state (RAM,
+// constitution.md Rule 4) and survives toggling until App passes a new
+// worksheet, at which point it is discarded. AdaptationResponse itself is
+// never mutated, so types/textbro.ts stays a pure mirror of schemas.py.
+// Affects: frontend/src/App.tsx (parent), frontend/src/components/QuillEditor.tsx,
+// frontend/src/utils/worksheetHtml.ts, and frontend/src/index.css (T014 styles
+// .sheet-editor and .worksheet-rendered-body on screen and in @media print).
 
 import { useState } from "react";
 import type { AdaptationResponse, ComprehensionQuestion } from "../types/textbro";
+import { QuillEditor } from "./QuillEditor";
+import { htmlToPlainText, readingBlocks, worksheetToHtml } from "../utils/worksheetHtml";
 
 // --- Types ---
 
@@ -16,55 +25,6 @@ interface WorksheetPreviewProps {
 }
 
 // --- Helpers ---
-
-// A newline is a paragraph the model wrote. A full stop before a new sentence
-// is one too: inside a single <p>, the browser turns that break into a space.
-//
-// @param rawText Adapted or chunk body, possibly with # headings.
-// @returns Heading lines and paragraph lines in reading order.
-function readingBlocks(rawText: string): string[] {
-  const lines = rawText
-    .replace(/\r\n/g, "\n")
-    .split(/\n+/)
-    .map((line) => line.trim())
-    .filter(Boolean);
-
-  const blocks: string[] = [];
-  for (const line of lines) {
-    if (line.startsWith("#")) {
-      blocks.push(line);
-      continue;
-    }
-    blocks.push(...splitAfterFullStops(line));
-  }
-  return blocks;
-}
-//*****************************
-
-// Keep abbreviations such as "t.ex." in the same paragraph. A real sentence
-// ends with . ? or ! and the next sentence starts with a capital or ¿ ¡.
-//
-// @param line One block of student text with no line breaks.
-// @returns One entry per sentence.
-function splitAfterFullStops(line: string): string[] {
-  const pieces = line.split(/(?<=[.!?])\s+(?=[¿¡A-ZÁÉÍÓÚÜÑÅÄÖ])/u);
-  const sentences: string[] = [];
-
-  for (const piece of pieces) {
-    const trimmed = piece.trim();
-    if (!trimmed) {
-      continue;
-    }
-    const previous = sentences.at(-1);
-    if (previous && /\b\p{L}{1,3}[.!?]$/u.test(previous)) {
-      sentences[sentences.length - 1] = `${previous} ${trimmed}`;
-      continue;
-    }
-    sentences.push(trimmed);
-  }
-  return sentences;
-}
-//*****************************
 
 // Render multi-paragraph text cleanly without leaking raw Markdown heading hashes.
 //
@@ -83,7 +43,7 @@ function renderTextBlocks(rawText: string) {
     return <p key={index}>{block}</p>;
   });
 }
-//*****************************
+//*******************************************************************************
 
 // Format the full worksheet as plain text for quick clipboard pasting into LMS/Docs.
 //
@@ -134,7 +94,7 @@ function formatWorksheetAsPlainText(worksheet: AdaptationResponse): string {
 
   return lines.join("\n").trim();
 }
-//*****************************
+//*******************************************************************************
 
 // --- Subcomponents ---
 
@@ -171,23 +131,41 @@ function QuestionList({ questions }: Readonly<{ questions: readonly Comprehensio
     </ol>
   );
 }
-//*****************************
+//*******************************************************************************
 
 // --- Main Component ---
 
-// Show the generated worksheet on screen and offer copy plus print.
+// Show the generated worksheet on screen and offer edit, copy, and print.
 //
 // @param worksheet Structured E-level payload from POST /api/adapt.
 // @param subject Teacher-selected subject, printed in the sheet header.
 // @param grade Teacher-selected grade, printed in the sheet header.
 // @returns The preview toolbar and the printable A4 sheet.
-export function WorksheetPreview({ worksheet,subject, grade,}: WorksheetPreviewProps) {
+export function WorksheetPreview({ worksheet, subject, grade }: WorksheetPreviewProps) {
   const [copied, setCopied] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  // null until the teacher's first real edit, so an untouched sheet keeps the
+  // structured render (CSS ruled lines, glossary grid) instead of the HTML copy.
+  const [editedHtml, setEditedHtml] = useState<string | null>(null);
+  // Worksheet the edits belong to. Compared by identity: App only creates a new
+  // object when adaptText() succeeds, which is exactly when edits must be dropped.
+  const [editedFor, setEditedFor] = useState(worksheet);
+
+  if (editedFor !== worksheet) {
+    setEditedFor(worksheet);
+    setEditedHtml(null);
+    setIsEditing(false);
+  }
+
+  const hasEdits = editedHtml !== null;
 
   // Copy a plain-text version so teachers can paste into an LMS without the print layout.
+  // Edited sheets are flattened from their HTML so the clipboard always has the latest text.
   async function handleCopyText() {
     try {
-      const plainText = formatWorksheetAsPlainText(worksheet);
+      const plainText = hasEdits
+        ? htmlToPlainText(editedHtml)
+        : formatWorksheetAsPlainText(worksheet);
       await navigator.clipboard.writeText(plainText);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
@@ -195,15 +173,32 @@ export function WorksheetPreview({ worksheet,subject, grade,}: WorksheetPreviewP
       // Clipboard API may be blocked in non-HTTPS contexts; ignore silently.
     }
   }
-  //*****************************
+  //*******************************************************************************
+
+  // Toggle between the formatted reading view and the Quill editor. Edits are
+  // already stored on every keystroke, so "Klar" only needs to flip the view.
+  function handleToggleEdit() {
+    setIsEditing((current) => !current);
+  }
+  //*******************************************************************************
 
   return (
     <section className="worksheet-wrapper" aria-label="Genererat elevblad">
       {// Screen-only toolbar hidden during printing
       }
       <div className="worksheet-toolbar no-print">
-        <span className="toolbar-label">Förhandsgranskning av elevblad</span>
+        <span className="toolbar-label">
+          {isEditing ? "Redigering av elevblad" : "Förhandsgranskning av elevblad"}
+        </span>
         <div className="toolbar-actions">
+          <button
+            type="button"
+            className="secondary-btn"
+            onClick={handleToggleEdit}
+            aria-pressed={isEditing}
+          >
+            {isEditing ? "Klar" : "Redigera elevblad"}
+          </button>
           <button
             type="button"
             className="secondary-btn"
@@ -236,65 +231,99 @@ export function WorksheetPreview({ worksheet,subject, grade,}: WorksheetPreviewP
           </div>
         </header>
 
-        <h2 className="sheet-title">{worksheet.adapted_title}</h2>
-
-        {// Optional Glossary placed before the text as pre-reading support
+        {// Edit mode: the whole sheet below the header becomes one Quill document.
+          // The editor is seeded once per mount; a new worksheet resets isEditing
+          // above, so it remounts and reseeds automatically.
         }
-        {worksheet.glossary.length > 0 && (
-          <section className="sheet-section glossary-box">
-            <h3>Ordlista</h3>
-            <dl className="glossary-list">
-              {worksheet.glossary.map((entry, index) => (
-                <div key={index} className="glossary-item">
-                  <dt>{entry.term}</dt>
-                  <dd>{entry.explanation}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
+        {isEditing && (
+          <QuillEditor
+            initialHtml={editedHtml ?? worksheetToHtml(worksheet)}
+            onChange={setEditedHtml}
+            ariaLabel="Redigera elevbladets text"
+          />
         )}
 
-        {// Mode A: Chunked text with inline check-in questions
+        {// Edited sheet: render the teacher's HTML. Safe to inject because it
+          // only ever comes from worksheetToHtml (fully escaped) or from Quill's
+          // getSemanticHTML, which rebuilds markup from its own Delta model.
+          // The .ql-snow > .ql-editor wrapper keeps Quill's class formats
+          // (ql-font-*, ql-size-*) styled on screen and in print; colour and
+          // highlight are inline styles and need no wrapper.
         }
-        {worksheet.chunks.length > 0 && (
-          <div className="chunks-container">
-            {worksheet.chunks.map((chunk, index) => (
-              <section key={index} className="sheet-section chunk-block">
-                <h3>
-                  Del {index + 1}: {chunk.heading}
-                </h3>
-                <div className="reading-body">
-                  {renderTextBlocks(chunk.text)}
-                </div>
-                {chunk.questions.length > 0 && (
-                  <div className="chunk-questions">
-                    <h4>Kontrollfrågor</h4>
-                    <QuestionList questions={chunk.questions} />
-                  </div>
-                )}
-              </section>
-            ))}
+        {!isEditing && hasEdits && (
+          <div className="ql-snow">
+            <div
+              className="ql-editor worksheet-rendered-body"
+              dangerouslySetInnerHTML={{ __html: editedHtml }}
+            />
           </div>
         )}
 
-        {// Mode B & C: Continuous simplified or verbatim original text
+        {// Untouched sheet: structured render with CSS ruled lines and glossary grid
         }
-        {worksheet.chunks.length === 0 && worksheet.adapted_text && (
-          <section className="sheet-section reading-body">
-            {renderTextBlocks(worksheet.adapted_text)}
-          </section>
-        )}
+        {!isEditing && !hasEdits && (
+          <>
+            <h2 className="sheet-title">{worksheet.adapted_title}</h2>
 
-        {// Bottom comprehension questions (for non-chunked modes)
-        }
-        {worksheet.questions.length > 0 && (
-          <section className="sheet-section questions-section">
-            <h3>Läsförståelsefrågor</h3>
-            <QuestionList questions={worksheet.questions} />
-          </section>
+            {// Optional Glossary placed before the text as pre-reading support
+            }
+            {worksheet.glossary.length > 0 && (
+              <section className="sheet-section glossary-box">
+                <h3>Ordlista</h3>
+                <dl className="glossary-list">
+                  {worksheet.glossary.map((entry, index) => (
+                    <div key={index} className="glossary-item">
+                      <dt>{entry.term}</dt>
+                      <dd>{entry.explanation}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            )}
+
+            {// Mode A: Chunked text with inline check-in questions
+            }
+            {worksheet.chunks.length > 0 && (
+              <div className="chunks-container">
+                {worksheet.chunks.map((chunk, index) => (
+                  <section key={index} className="sheet-section chunk-block">
+                    <h3>
+                      Del {index + 1}: {chunk.heading}
+                    </h3>
+                    <div className="reading-body">
+                      {renderTextBlocks(chunk.text)}
+                    </div>
+                    {chunk.questions.length > 0 && (
+                      <div className="chunk-questions">
+                        <h4>Kontrollfrågor</h4>
+                        <QuestionList questions={chunk.questions} />
+                      </div>
+                    )}
+                  </section>
+                ))}
+              </div>
+            )}
+
+            {// Mode B & C: Continuous simplified or verbatim original text
+            }
+            {worksheet.chunks.length === 0 && worksheet.adapted_text && (
+              <section className="sheet-section reading-body">
+                {renderTextBlocks(worksheet.adapted_text)}
+              </section>
+            )}
+
+            {// Bottom comprehension questions (for non-chunked modes)
+            }
+            {worksheet.questions.length > 0 && (
+              <section className="sheet-section questions-section">
+                <h3>Läsförståelsefrågor</h3>
+                <QuestionList questions={worksheet.questions} />
+              </section>
+            )}
+          </>
         )}
       </article>
     </section>
   );
 }
-//*****************************
+//*******************************************************************************
