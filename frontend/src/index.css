@@ -1,20 +1,17 @@
-/* Screen desk and A4 print sheet for Textbro.
-   The teacher form stays on the cool desk. The student worksheet is the only
-   paper object. Print hides .no-print and strips the sheet's screen chrome so
-   the worksheet starts at the top of page 1 in black ink.
-   Affects: frontend/src/App.tsx, frontend/src/components/InputForm.tsx,
-   and frontend/src/components/WorksheetPreview.tsx (existing class names only). */
 
 /* --- Tokens --- */
 
 :root {
-  --desk: #e3e8e5;
-  --paper: #f4f7f5;
-  --ink: #1b2830;
-  --spruce: #1e4d44;
-  --rule: #c5cec9;
+  --desk: #f5f7fa;
+  --paper: #ffffff;
+  --ink: #0f172a;
+  --muted: #475569;
+  --spruce: #1b5e54;
+  --tint: #eef6f4;
+  --rule: #dbe2ea;
+  --card-edge: #e2e8f0;
   --caution: #7a3b32;
-  --face-ui: "Candara", "Segoe UI", sans-serif;
+  --face-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
   --face-sheet: "Sitka Text", "Iowan Old Style", Palatino, "Palatino Linotype", serif;
 }
 
@@ -31,8 +28,8 @@ body {
   background: var(--desk);
   color: var(--ink);
   font-family: var(--face-ui);
-  font-size: 1.0625rem;
-  line-height: 1.45;
+  font-size: 1rem;
+  line-height: 1.5;
 }
 
 main {
@@ -53,21 +50,22 @@ main {
   justify-content: space-between;
   align-items: flex-end;
   gap: 1rem 1.5rem;
-  margin-bottom: 1.75rem;
+  margin-bottom: 1.5rem;
 }
 
 .app-header h1 {
   margin: 0;
-  font-family: var(--face-sheet);
-  font-size: 2.4rem;
+  font-family: var(--face-ui);
+  font-size: 1.75rem;
   font-weight: 600;
   letter-spacing: -0.03em;
-  line-height: 1;
+  line-height: 1.1;
 }
 
 .app-header p {
   margin: 0.35rem 0 0;
   max-width: 36rem;
+  color: var(--muted);
 }
 
 .app-status,
@@ -94,19 +92,30 @@ main {
   font: inherit;
   line-height: 1.2;
   padding: 0.7rem 1rem;
+  border-radius: 8px;
   cursor: pointer;
 }
 
 .primary-btn {
   background: var(--spruce);
-  color: var(--paper);
+  color: #ffffff;
   border: 1px solid var(--spruce);
 }
 
+.primary-btn:hover:not(:disabled) {
+  background: #164a42;
+  border-color: #164a42;
+}
+
 .secondary-btn {
-  background: transparent;
+  background: #ffffff;
   color: var(--ink);
-  border: 1px solid var(--ink);
+  border: 1px solid var(--rule);
+}
+
+.secondary-btn:hover {
+  background: var(--tint);
+  border-color: var(--spruce);
 }
 
 .primary-btn:disabled {
@@ -119,7 +128,12 @@ main {
 .input-form {
   display: flex;
   flex-direction: column;
-  gap: 1.75rem;
+  gap: 2rem;
+  padding: 2rem;
+  background: var(--paper);
+  border: 1px solid var(--card-edge);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 28px rgba(15, 23, 42, 0.06);
 }
 
 .form-header {
@@ -128,28 +142,29 @@ main {
 
 .form-title {
   margin: 0;
-  font-family: var(--face-sheet);
-  font-size: 1.7rem;
+  font-family: var(--face-ui);
+  font-size: 1.35rem;
   font-weight: 600;
   letter-spacing: -0.02em;
-  line-height: 1.15;
+  line-height: 1.2;
 }
 
 .form-intro {
-  margin: 0.45rem 0 0;
+  margin: 0.4rem 0 0;
+  color: var(--muted);
 }
 
+/* Sections share the card's gap instead of hairline rules, so the workbench
+   reads as one surface rather than a stacked wireframe. */
 .form-section {
   display: flex;
   flex-direction: column;
   gap: 0.7rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--rule);
 }
 
 .form-label,
 .form-legend {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .form-label {
@@ -185,9 +200,10 @@ main {
 .text-input,
 .select-input {
   width: 100%;
-  padding: 0.55rem 0.65rem;
+  padding: 0.55rem 0.7rem;
   border: 1px solid var(--rule);
-  background: var(--paper);
+  border-radius: 8px;
+  background: #ffffff;
   color: var(--ink);
   font: inherit;
 }
@@ -201,11 +217,32 @@ main {
 .file-input {
   max-width: 100%;
   font: inherit;
+  color: var(--muted);
+}
+
+/* The native picker otherwise paints a browser-default button. Matching it to
+   .secondary-btn keeps upload looking like the rest of the workbench. */
+.file-input::file-selector-button {
+  margin-right: 0.85rem;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.file-input::file-selector-button:hover {
+  background: var(--tint);
+  border-color: var(--spruce);
 }
 
 .form-hint {
   margin: 0;
   max-width: 62ch;
+  color: var(--muted);
 }
 
 .form-hint-warning {
@@ -224,13 +261,14 @@ main {
   margin: 0;
   padding: 0.75rem 0.8rem;
   border: 1px solid var(--rule);
-  background: transparent;
+  border-radius: 8px;
+  background: #ffffff;
   cursor: pointer;
 }
 
 .mode-option-active {
   border-color: var(--spruce);
-  box-shadow: inset 3px 0 0 var(--spruce);
+  background: var(--tint);
 }
 
 .mode-radio {
@@ -248,6 +286,7 @@ main {
 .mode-description,
 .toggle-description {
   font-weight: 400;
+  color: var(--muted);
 }
 
 .toggle-group {
@@ -286,6 +325,10 @@ main {
   margin: 0 auto 0.75rem;
 }
 
+.toolbar-label {
+  color: var(--muted);
+}
+
 .toolbar-actions {
   display: flex;
   flex-wrap: wrap;
@@ -305,12 +348,13 @@ main {
   width: min(100%, 210mm);
   margin-inline: auto;
   padding: 16mm 16mm 18mm;
-  background: var(--paper);
+  background: #ffffff;
   color: var(--ink);
   font-family: var(--face-sheet);
   font-size: 1.05rem;
   line-height: 1.55;
-  box-shadow: 0 16px 36px rgba(27, 40, 48, 0.14);
+  border: 1px solid var(--card-edge);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
 }
 
 .sheet-header {
@@ -458,6 +502,10 @@ main {
   .question-header {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .input-form {
+    padding: 1.25rem;
   }
 
   .form-row,
