@@ -34,12 +34,14 @@
   - *Verify*: Clicking "Fyll i exempeltext" populates a Swedish sample passage; submitting calls `adaptText()`, shows a loading state, displays Swedish errors on failure, and renders `WorksheetPreview` on success.
 - [x] **T011** Add screen layout and A4 `@media print` rules in `frontend/src/index.css`.
   - *Verify*: `.no-print` elements (`InputForm`, toolbar) disappear in browser Print Preview (`Ctrl + P`), and `.worksheet-sheet` formats cleanly on A4 paper.
-- [ ] **T012** Run end-to-end acceptance checks against `spec.md`:
-  - [ ] Pasted Swedish text in `simplified` mode with glossary + questions + sentence starters.
-  - [ ] `chunked` mode renders 3–5 sections with inline check-in questions.
-  - [ ] `original` mode preserves source text verbatim while generating scaffolds.
-  - [ ] `.pdf` and `.docx` uploads process in RAM and render worksheets cleanly.
+- [x] **T012** Run end-to-end acceptance checks against `spec.md`:
+  - [x] Pasted Swedish text in `simplified` mode with glossary + questions + sentence starters.
+  - [x] `chunked` mode renders 3–5 sections with inline check-in questions.
+  - [x] `original` mode preserves source text verbatim while generating scaffolds.
+  - [x] `.pdf` and `.docx` uploads process in RAM and render worksheets cleanly.
 
 - [ ] `T013`: Implement `US4` inline worksheet text editing (`"Redigera text"` / `"Klar"` toggle, controlled inputs for `adapted_title`, `adapted_text`, and `chunks` heading/text) in `frontend/src/components/WorksheetPreview.tsx` and wire `onUpdateWorksheet` in `frontend/src/App.tsx`.
 - [ ] `T014`: Add screen and `@media print` styles for `.sheet-title-input` and `.sheet-text-editor` in `frontend/src/index.css`, and verify `US4` end-to-end (edit text -> **Kopiera text** -> **Skriv ut / Spara PDF** across `simplified` and `chunked` modes).
+- [ ] **T015** Implement `US5` input and file reset controls (`"Rensa"` button in `.form-actions`, `"Ta bort fil"` button when a file is attached, and `fileInputRef` native input reset) in `frontend/src/components/InputForm.tsx` and `frontend/src/App.tsx`.
+  - *Verify*: Pasting text and selecting a `.pdf`/`.docx` file, then clicking `"Ta bort fil"` or `"Rensa"`, clears the native file picker and textarea without reloading the page while keeping grade/subject/language settings intact.
 

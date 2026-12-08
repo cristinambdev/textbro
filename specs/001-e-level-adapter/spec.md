@@ -18,6 +18,23 @@
 - **US3 (Export):** As a teacher, I can:
   - Print or save the customized student worksheet as a clean A4 PDF.
   - Copy the generated worksheet as formatted plain text to the clipboard for pasting into an LMS or document editor.
+- **US4 (Teacher Editing of Generated Worksheet Text):** As a teacher, I want to edit the generated worksheet title and reading text directly in the preview before copying or printing so I can adjust wording, line breaks, or subheadings without regenerating the whole sheet.
+
+**Acceptance Criteria:**
+- A Swedish toggle button (`"Redigera text"` / `"Klar"`) appears in the screen-only preview toolbar.
+- When edit mode is active:
+  - In `simplified` and `original` modes, the teacher can edit `adapted_title` and `adapted_text` (including `# ` subheadings and paragraph breaks).
+  - In `chunked` mode, the teacher can edit `adapted_title` as well as each section's `heading` and `text`.
+  - Glossary entries and comprehension questions remain read-only in `US4` to keep the editing UI focused.
+- Clicking `"Klar"` returns to the formatted reading view with the updated text preserved in memory for the current session (zero disk or database writes per `constitution.md`).
+- **Kopiera text** and **Skriv ut / Spara PDF** (`US3`) always export the latest edited text, and print/PDF output never renders input borders or edit buttons even if printed while edit mode is open.
+
+- **US5 (Clear Source Text and Uploaded File):** As a teacher, I want to clear the pasted text and/or detach an uploaded file with one click so I can start a new adaptation without refreshing the browser or re-selecting my grade, subject, and language settings.
+
+**Acceptance Criteria:**
+- A `"Rensa"` button appears in the teacher form actions alongside `"Anpassa till E-nivå"` (disabled while loading or when both text and file are already empty).
+- Clicking `"Rensa"` clears the source textarea, clears any attached file (including the native file input display), and clears any visible error message while preserving `grade`, `subject`, `text_language`, `support_language`, `text_mode`, and scaffold toggles.
+- When a file is selected, a `"Ta bort fil"` control lets the teacher remove only the uploaded file without clearing pasted text.
 
 ## API Contract (`POST /api/adapt`)
 - **Request (`multipart/form-data`):** `text`, `file` (optional), `grade`, `subject`, `text_language`, `support_language`, `text_mode`, `include_glossary`, `include_questions`, `include_sentence_starters`.

@@ -36,3 +36,19 @@
 
 6. **`src/index.css`** (Screen & Print Styling — `US3`)
    - Plain CSS styling the form, toolbar, and A4 worksheet card on screen, plus `@media print` rules hiding `.no-print` elements and formatting `.worksheet-sheet` cleanly for A4 PDF output.
+
+7. **`US4` Worksheet Editing Contract (`App.tsx`, `WorksheetPreview.tsx`, `index.css`)**
+   - **State Ownership (`frontend/src/App.tsx`):** Owns `worksheet: AdaptationResponse | null` and passes `onUpdateWorksheet: (updated: AdaptationResponse) => void` to `WorksheetPreview`. Submitting a new adaptation replaces `worksheet` with the fresh API response.
+   - **`WorksheetPreviewProps` (`frontend/src/components/WorksheetPreview.tsx`):**
+     ```ts
+     interface WorksheetPreviewProps {
+       worksheet: AdaptationResponse;
+       subject: string;
+       grade: string;
+       onUpdateWorksheet: (updated: AdaptationResponse) => void;
+     }
+     ```
+   - **Local UI State (`WorksheetPreview.tsx`):** Holds `isEditing: boolean` (`false` by default) and renders controlled `<input>` / `<textarea>` fields (no `contentEditable`, no external libraries) that call `onUpdateWorksheet` on change.
+   - **Styling & Print Hooks (`frontend/src/index.css`):** `.sheet-title-input` and `.sheet-text-editor` match `.worksheet-sheet` serif typography on screen and strip input borders/background in `@media print`.
+
+   - **Clear Input & File Reset (`US5`):** `InputForm.tsx` holds a `fileInputRef = useRef<HTMLInputElement | null>(null)` to reset the native `<input type="file">` element (`fileInputRef.current.value = ""`) whenever the file is removed or `"Rensa"` is clicked. `App.tsx` provides `onClearInput` (resetting `text: ""`, `file: null`, and `error: null`) and `onClearFile` (resetting `file: null` and `error: null`).
