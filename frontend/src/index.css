@@ -11,7 +11,7 @@
   --rule: #dbe2ea;
   --card-edge: #e2e8f0;
   --caution: #7a3b32;
-  --face-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --face-ui: Nunito, -apple-system, "Segoe UI", sans-serif;
   --face-sheet: "Sitka Text", "Iowan Old Style", Palatino, "Palatino Linotype", serif;
 }
 
@@ -66,6 +66,26 @@ main {
   margin: 0.35rem 0 0;
   max-width: 36rem;
   color: var(--muted);
+}
+
+/* Logo and wordmark travel together, so the header keeps them as one flex item
+   and the sample-text button stays pinned to the opposite edge. */
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+/* The PNG has wide transparent margins around the mark (roughly 54% of its
+   width), so the rendered box is larger than the visible book-and-dots to keep
+   the mark readable next to the 1.75rem wordmark. Height follows the 3:2 frame. */
+.app-logo {
+  display: block;
+  flex: none;
+  height: auto;
+  width: 96px;
+  object-fit: contain;
 }
 
 .app-status,
@@ -506,6 +526,11 @@ main {
 
   .input-form {
     padding: 1.25rem;
+  }
+
+  /* A smaller mark leaves room for the tagline once the header stacks. */
+  .app-logo {
+    width: 72px;
   }
 
   .form-row,

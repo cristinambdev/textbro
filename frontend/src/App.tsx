@@ -1,12 +1,15 @@
-// Root state for Textbro's E-level worksheet generator (US1–US3).
+// Root state for Textbro's E-level worksheet generator (US1–US4).
 //
 // Owns the teacher form, the latest worksheet, and the loading/error status so
 // InputForm stays controlled and WorksheetPreview renders only after adaptText()
 // succeeds. The sample button satisfies constitution.md Rule 3: a reviewer can
-// try the app without preparing a file.
+// try the app without preparing a file. US4 edits flow back up through
+// onUpdateWorksheet and live only in this React state (constitution.md Rule 4);
+// a new submission replaces them with the fresh API response.
 // Affects: frontend/src/components/InputForm.tsx (formState/onChange/onSubmit),
-// frontend/src/components/WorksheetPreview.tsx (worksheet, subject, grade),
-// frontend/src/services/adaptApi.ts (adaptText), and frontend/src/main.tsx.
+// frontend/src/components/WorksheetPreview.tsx (worksheet, subject, grade, onUpdateWorksheet),
+// frontend/src/services/adaptApi.ts (adaptText), frontend/index.html (favicon),
+// frontend/public/textbro_logo.png (shared brand mark), and frontend/src/main.tsx.
 
 import { useState } from "react";
 import { InputForm } from "./components/InputForm";
@@ -117,12 +120,33 @@ export function App() {
   }
   //*****************************
 
+  // Accept the teacher's inline edits from WorksheetPreview (US4). The whole
+  // worksheet is replaced rather than patched so the child stays a pure view
+  // and "Kopiera text" / print always read this single source of truth.
+  //
+  // @param updated Worksheet with edited title, text, or chunk fields.
+  function handleUpdateWorksheet(updated: AdaptationResponse): void {
+    setWorksheet(updated);
+  }
+  //*****************************
+
   return (
     <main>
       <header className="app-header no-print">
-        <div>
-          <h1>Textbro</h1>
-          <p>Anpassa skoltexter till E-nivå.</p>
+        <div className="app-brand">
+          {/* alt stays empty because the adjacent h1 already names the product;
+              a duplicate label would only repeat "Textbro" to screen readers. */}
+          <img
+            className="app-logo"
+            src="/textbro_logo.png"
+            alt=""
+            width={96}
+            height={64}
+          />
+          <div>
+            <h1>Textbro</h1>
+            <p>Anpassa skoltexter till E-nivå.</p>
+          </div>
         </div>
         <button type="button" className="secondary-btn" onClick={handleUseSampleText}>
           Testa med exempeltext
@@ -155,6 +179,7 @@ export function App() {
           worksheet={worksheet}
           subject={formState.subject}
           grade={formState.grade}
+          onUpdateWorksheet={handleUpdateWorksheet}
         />
       )}
     </main>
