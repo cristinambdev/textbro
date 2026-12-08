@@ -13,7 +13,9 @@ from schemas import AdaptationResponse
 
 # --- Types & Constants ---
 TextMode = Literal["simplified", "chunked", "original"]
-DEFAULT_MODEL = "gemini-2.5-flash"
+# gemini-2.5-flash returns 404 for new API keys. Google names gemini-3.5-flash-lite
+# as the replacement that still accepts generateContent structured output.
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
 # Dictionary lookup makes adding future text modes (e.g., specs/002) a single entry.
 TEXT_MODE_INSTRUCTIONS: dict[TextMode, str] = {
