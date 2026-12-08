@@ -30,9 +30,9 @@ interface InputFormProps {
 // exact strings teachers see in the UI (e.g. the en dash in "Åk 4–6").
 const GRADE_OPTIONS = ["Åk 4–6", "Åk 7–9", "Gymnasiet", "SFI / Komvux"] as const;
 
-// Subject stays free text (a datalist only suggests values) because schools use
-// their own subject names; the suggestions come from spec.md examples.
-const SUBJECT_SUGGESTIONS = [
+// A select opens on click. The previous datalist stayed closed while the field
+// already held a value, so the subject choices never appeared.
+const SUBJECT_OPTIONS = [
   "SO / NO",
   "Engelska",
   "Spanska",
@@ -182,20 +182,18 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
             <label className="form-label" htmlFor="subject">
               Ämne
             </label>
-            <input
+            <select
               id="subject"
-              className="text-input"
-              type="text"
-              list="subject-suggestions"
+              className="select-input"
               value={formState.subject}
-              placeholder="t.ex. SO / NO"
               onChange={(event) => onChange({ subject: event.target.value })}
-            />
-            <datalist id="subject-suggestions">
-              {SUBJECT_SUGGESTIONS.map((option) => (
-                <option key={option} value={option} />
+            >
+              {SUBJECT_OPTIONS.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
               ))}
-            </datalist>
+            </select>
           </div>
         </div>
 

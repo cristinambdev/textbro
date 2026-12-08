@@ -175,8 +175,6 @@ export function WorksheetPreview({ worksheet,subject, grade,}: WorksheetPreviewP
 
       {// Printable A4 student document
       }
-      {/* lang="und" stops the browser from proofing the sheet as Swedish.
-          Spanish headings were getting a red spelling mark beside the title. */}
       <article className="worksheet-sheet" lang="und" spellCheck={false} translate="no">
         <header className="sheet-header">
           <div className="student-fields">

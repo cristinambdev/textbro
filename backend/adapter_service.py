@@ -7,16 +7,22 @@ Affects: backend/main.py (caller) and backend/schemas.py (response contract).
 
 import html
 import os
+import time
 from typing import Literal
 from google import genai
-from google.genai import types
+from google.genai import errors, types
 from schemas import AdaptationResponse, ComprehensionQuestion, GlossaryItem, TextChunk
 
 # --- Types & Constants ---
 TextMode = Literal["simplified", "chunked", "original"]
-# gemini-2.5-flash returns 404 for new API keys. Google names gemini-3.5-flash-lite
-# as the replacement that still accepts generateContent structured output.
-DEFAULT_MODEL = "gemini-3.5-flash-lite"
+# gemini-2.5-flash returns 404 for new API keys. gemini-3.5-flash-lite is the
+# current default, but a 503 means that one model is out of capacity. The next
+# names are separate Flash models, so a busy lite model can still be skipped.
+MODEL_CANDIDATES = (
+    "gemini-3.5-flash-lite",
+    "gemini-3.6-flash",
+    "gemini-3.1-flash-lite",
+)
 
 # Dictionary lookup makes adding future text modes (e.g., specs/002) a single entry.
 TEXT_MODE_INSTRUCTIONS: dict[TextMode, str] = {
@@ -178,6 +184,55 @@ def _plain_chunk(chunk: TextChunk) -> None:
         _plain_question(question)
 
 
+def _is_model_capacity_error(err: errors.APIError) -> bool:
+    """Return whether this Gemini error is a temporary overload of one model.
+
+    @param err Error raised by google-genai.
+    @returns True for HTTP 429/503 and for UNAVAILABLE or RESOURCE_EXHAUSTED.
+    """
+    return err.code in {429, 503} or err.status in {"UNAVAILABLE", "RESOURCE_EXHAUSTED"}
+
+
+def _generate_content(client: genai.Client, prompt: str):
+    """Call Gemini, moving to the next Flash model when one is overloaded.
+
+    A 404 means that model id is not on this key, so the next candidate is
+    tried immediately. A 503 waits briefly, because demand spikes pass.
+
+    @param client Configured GenAI client.
+    @param prompt Pedagogical instruction including the source text.
+    @returns The raw generate_content response from the first model that answers.
+    @raises ValueError: When every candidate is overloaded.
+    """
+    last_error: errors.APIError | None = None
+    for index, model in enumerate(MODEL_CANDIDATES):
+        try:
+            return client.models.generate_content(
+                model=model,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=AdaptationResponse,
+                    temperature=0.3,
+                ),
+            )
+        except errors.APIError as err:
+            last_error = err
+            if err.code == 404:
+                continue
+            if _is_model_capacity_error(err) and index < len(MODEL_CANDIDATES) - 1:
+                time.sleep(1.5)
+                continue
+            if _is_model_capacity_error(err):
+                raise ValueError(
+                    "AI-tjänsten är tillfälligt överbelastad. Vänta en stund och försök igen."
+                ) from err
+            raise
+    raise ValueError(
+        "AI-tjänsten är tillfälligt överbelastad. Vänta en stund och försök igen."
+    ) from last_error
+
+
 # --- Public Service Functions ---
 def generate_adaptation(
     text: str,
@@ -212,16 +267,9 @@ def generate_adaptation(
         include_sentence_starters=include_sentence_starters,
     )
 
-    # Low temperature (0.3) keeps factual school content faithful to the source text.
-    response = client.models.generate_content(
-        model=DEFAULT_MODEL,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema=AdaptationResponse,
-            temperature=0.3,
-        ),
-    )
+    # Low temperature (0.3) is set in _generate_content so school facts stay close
+    # to the source. That helper also leaves a model that answers 503.
+    response = _generate_content(client, prompt)
 
     result = (
         response.parsed
