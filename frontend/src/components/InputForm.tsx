@@ -158,7 +158,7 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
             Du har både klistrat in text och valt en fil – filen används.
           </p>
         )}
-        
+
       </section>
 
       {/* --- Target Group, Subject & Languages (US1) --- */}
@@ -298,6 +298,7 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
             <label className="toggle-option">
               <input
                 type="checkbox"
+                aria-label="Läsförståelsefrågor"
                 checked={formState.include_questions}
                 onChange={(event) => onChange({ include_questions: event.target.checked })}
               />
@@ -313,6 +314,7 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
             <label className="toggle-option">
               <input
                 type="checkbox"
+                aria-label="Meningsstartare"
                 checked={formState.include_sentence_starters}
                 onChange={(event) =>
                   onChange({ include_sentence_starters: event.target.checked })

@@ -24,9 +24,9 @@ import {
 // --- Types ---
 
 interface WorksheetPreviewProps {
-  worksheet: AdaptationResponse;
-  subject: string;
-  grade: string;
+  readonly worksheet: AdaptationResponse;
+  readonly subject: string;
+  readonly grade: string;
 }
 
 // --- Helpers ---
@@ -35,16 +35,17 @@ interface WorksheetPreviewProps {
 // @param rawText Adapted or chunk body that may contain blank-line paragraphs and # headings.
 // @returns Paragraph and heading elements ready for the printable sheet.
 function renderTextBlocks(rawText: string) {
-  return readingBlocks(rawText).map((block, index) => {
+  return readingBlocks(rawText).map((block) => {
     if (block.startsWith("#")) {
       const cleanHeading = stripHeadingMarks(block);
+      // Kind plus wording, so a heading and a paragraph that share words stay distinct.
       return (
-        <h4 key={index} className="body-subheading">
+        <h4 key={`heading::${cleanHeading}`} className="body-subheading">
           {cleanHeading}
         </h4>
       );
     }
-    return <p key={index}>{block}</p>;
+    return <p key={`paragraph::${block}`}>{block}</p>;
   });
 }
 
@@ -65,9 +66,11 @@ function formatWorksheetAsPlainText(worksheet: AdaptationResponse): string {
 
   if (worksheet.chunks.length > 0) {
     worksheet.chunks.forEach((chunk, index) => {
-      lines.push(`${index + 1}. ${stripHeadingMarks(chunk.heading)}`);
-      lines.push(readingBlocks(chunk.text).map(stripHeadingMarks).join("\n\n"));
-      lines.push("");
+      lines.push(
+        `${index + 1}. ${stripHeadingMarks(chunk.heading)}`,
+        readingBlocks(chunk.text).map(stripHeadingMarks).join("\n\n"),
+        ""
+      );
       chunk.questions.forEach((q, qIdx) => {
         lines.push(`   Fråga ${qIdx + 1}: ${q.question}`);
         if (q.sentence_starter) {
@@ -80,9 +83,9 @@ function formatWorksheetAsPlainText(worksheet: AdaptationResponse): string {
     lines.push(
       readingBlocks(worksheet.adapted_text)
         .map(stripHeadingMarks)
-        .join("\n\n")
+        .join("\n\n"),
+      ""
     );
-    lines.push("");
   }
 
   if (worksheet.questions.length > 0) {
@@ -107,8 +110,10 @@ function formatWorksheetAsPlainText(worksheet: AdaptationResponse): string {
 function QuestionList({ questions }: Readonly<{ questions: readonly ComprehensionQuestion[] }>) {
   return (
     <ol className="question-list">
-      {questions.map((item, index) => (
-        <li key={index} className="question-item">
+      {questions.map((item) => (
+        // Text and type together identify the question, so a regenerated list
+        // keeps each row attached to the same wording and question type.
+        <li key={`${item.question}::${item.question_type}`} className="question-item">
           <div className="question-header">
             <span className="question-text">{item.question}</span>
             {item.question_type && (
@@ -278,8 +283,9 @@ export function WorksheetPreview({ worksheet, subject, grade }: WorksheetPreview
               <section className="sheet-section glossary-box">
                 <h3>Ordlista</h3>
                 <dl className="glossary-list">
-                  {worksheet.glossary.map((entry, index) => (
-                    <div key={index} className="glossary-item">
+                  {worksheet.glossary.map((entry) => (
+                    // Term plus explanation identifies the entry when the list is regenerated.
+                    <div key={`${entry.term}::${entry.explanation}`} className="glossary-item">
                       <dt>{entry.term}</dt>
                       <dd>{entry.explanation}</dd>
                     </div>
@@ -293,7 +299,8 @@ export function WorksheetPreview({ worksheet, subject, grade }: WorksheetPreview
             {worksheet.chunks.length > 0 && (
               <div className="chunks-container">
                 {worksheet.chunks.map((chunk, index) => (
-                  <section key={index} className="sheet-section chunk-block">
+                  // Heading plus body identifies the section. The visible label still uses the list position as Del N.
+                  <section key={`${chunk.heading}::${chunk.text}`} className="sheet-section chunk-block">
                     <h3>
                       Del {index + 1}: {stripHeadingMarks(chunk.heading)}
                     </h3>
