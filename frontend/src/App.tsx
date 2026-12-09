@@ -4,13 +4,16 @@
 // succeeds. The sample button satisfies constitution.md Rule 3: a reviewer can
 // try the app without preparing a file. Each clear handler resets one source
 // and the visible error so grade, subject, language, mode, and scaffolds stay.
+// After adaptText() succeeds, the page scrolls to WorksheetPreview. The form is
+// long enough that a new elevblad would otherwise stay below the fold.
 // Affects: frontend/src/components/InputForm.tsx (formState/onChange/onSubmit/
 // onClearText/onClearFile),
-// frontend/src/components/WorksheetPreview.tsx (worksheet, subject, grade),
+// frontend/src/components/WorksheetPreview.tsx (worksheet, subject, ref),
 // frontend/src/services/adaptApi.ts (adaptText, API_BASE_URL), frontend/index.html (favicon),
-// frontend/public/textbro_logo.png (shared brand mark), and frontend/src/main.tsx.
+// frontend/public/textbro_logo.png (shared brand mark), frontend/src/index.css
+// (.worksheet-wrapper scroll-margin), and frontend/src/main.tsx.
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { InputForm } from "./components/InputForm";
 import { WorksheetPreview } from "./components/WorksheetPreview";
 import { API_BASE_URL, adaptText } from "./services/adaptApi";
@@ -104,6 +107,9 @@ export function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [loadingStatus, setLoadingStatus] = useState(ADAPTING_STATUS);
   const [error, setError] = useState<string | null>(null);
+  // Points at the preview section. A new AdaptationResponse is the only scroll
+  // signal: edits inside WorksheetPreview keep this same object.
+  const worksheetPreviewRef = useRef<HTMLElement>(null);
 
   // Swap the status once a request has already waited long enough to be a cold
   // start. The cleanup clears the timer and restores the short line so the next
@@ -140,6 +146,21 @@ export function App() {
       controller.abort();
     };
   }, []);
+
+  // The sheet is rendered under the form. Move it to the top of the window in
+  // the same paint as the new sheet, so the teacher lands on the elevblad.
+  // useLayoutEffect runs before that paint.
+  // Affects: frontend/src/components/WorksheetPreview.tsx (ref on the section)
+  // and frontend/src/index.css (scroll-margin-top on .worksheet-wrapper).
+  useLayoutEffect(() => {
+    if (!worksheet) {
+      return;
+    }
+    worksheetPreviewRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  }, [worksheet]);
 
   //*******************************************************************************
   // Load the Swedish sample into the controlled textarea and drop a previous
@@ -277,9 +298,9 @@ export function App() {
 
         {worksheet && (
           <WorksheetPreview
+            ref={worksheetPreviewRef}
             worksheet={worksheet}
             subject={formState.subject}
-            grade={formState.grade}
           />
         )}
       </main>

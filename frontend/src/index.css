@@ -559,6 +559,7 @@ a {
 
 .worksheet-wrapper {
   margin-top: 2.5rem;
+  scroll-margin-top: 1rem;
 }
 
 .worksheet-toolbar {
@@ -604,20 +605,29 @@ a {
 
 .sheet-header {
   display: flex;
-  flex-wrap: nowrap;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 1rem 1.5rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.85rem;
   margin-bottom: 1.5rem;
 }
 
-/* Name and date stack on the left and take every pixel the subject/grade block
-   on the right does not use, so the writing rules reach the full sheet width. */
+/* Namn keeps its own full-width rule. Klass and Datum share the next row
+   and split that width, so both lines still have room to write. */
 .student-fields {
   display: flex;
-  flex: 1 1 auto;
   flex-direction: column;
   gap: 0.45rem;
+  min-width: 0;
+}
+
+.student-field-row {
+  display: flex;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.student-field-row .student-field {
+  flex: 1 1 0;
   min-width: 0;
 }
 
@@ -641,11 +651,11 @@ a {
   transform: translateY(0.15em);
 }
 
-/* Subject and grade stay on one line, opposite the name and date. */
+/* The subject name sits at the top right, above the writing rules. */}
 .sheet-meta {
   display: flex;
   flex-wrap: nowrap;
-  flex-shrink: 0;
+  align-self: flex-end;
   align-items: baseline;
   gap: 0.35rem;
   white-space: nowrap;
