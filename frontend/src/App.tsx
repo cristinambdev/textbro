@@ -1,9 +1,11 @@
-// Root state for Trisco's E-level worksheet generator (US1–US3).
+// Root state for Trisco's E-level worksheet generator (US1–US5).
 // Owns the teacher form, the latest worksheet, and the loading/error status so
 // InputForm stays controlled and WorksheetPreview renders only after adaptText()
 // succeeds. The sample button satisfies constitution.md Rule 3: a reviewer can
-// try the app without preparing a file.
-// Affects: frontend/src/components/InputForm.tsx (formState/onChange/onSubmit),
+// try the app without preparing a file. Each clear handler resets one source
+// and the visible error so grade, subject, language, mode, and scaffolds stay.
+// Affects: frontend/src/components/InputForm.tsx (formState/onChange/onSubmit/
+// onClearText/onClearFile),
 // frontend/src/components/WorksheetPreview.tsx (worksheet, subject, grade),
 // frontend/src/services/adaptApi.ts (adaptText, API_BASE_URL), frontend/index.html (favicon),
 // frontend/public/textbro_logo.png (shared brand mark), and frontend/src/main.tsx.
@@ -48,9 +50,9 @@ const INITIAL_FORM_STATE: AdaptationFormState = {
 // --- Loading status ---
 
 // Immediate status. The wake-up line replaces it only after a few seconds so a
-// warm request never flashes the cold-start explanation. It names tjänsten and
+// warm request never flashes the cold-start explanation. Both lines say
 // elevbladet, which is what the teacher is waiting on.
-const ADAPTING_STATUS = "Anpassar text...";
+const ADAPTING_STATUS = "Skapar elevbladet...";
 const SERVER_WAKING_STATUS =
   "Tjänsten startar upp – det första elevbladet kan ta upp till 45 sekunder...";
 const SERVER_WAKING_NOTICE_MS = 6000;
@@ -86,7 +88,7 @@ function toSwedishErrorMessage(err: unknown): string {
   if (err instanceof Error && err.message.trim().length > 0) {
     return err.message;
   }
-  return "Något gick fel vid anpassningen av texten.";
+  return "Något gick fel när elevbladet skulle skapas.";
 }
 
 //*******************************************************************************
@@ -159,6 +161,28 @@ export function App() {
   }
 
   //*******************************************************************************
+  // Wipe pasted text only. The upload and the class settings stay, so a teacher
+  // can drop a passage without losing a file they still mean to adapt (US5).
+  function handleClearText(): void {
+    setFormState((current) => ({
+      ...current,
+      text: "",
+    }));
+    setError(null);
+  }
+
+  //*******************************************************************************
+  // Remove only the upload. Pasted text is kept; the native picker is emptied
+  // by InputForm when file becomes null.
+  function handleClearFile(): void {
+    setFormState((current) => ({
+      ...current,
+      file: null,
+    }));
+    setError(null);
+  }
+
+  //*******************************************************************************
   // Ask the backend for a worksheet and keep the previous sheet if the call fails.
   async function handleSubmit(): Promise<void> {
     if (isLoading) {
@@ -192,8 +216,8 @@ export function App() {
               className="app-logo"
               src="/textbro_logo.png"
               alt=""
-              width={72}
-              height={48}
+              width={1397}
+              height={867}
             />
             <div>
               <h1>Trisco</h1>
@@ -230,6 +254,8 @@ export function App() {
           formState={formState}
           isLoading={isLoading}
           onChange={handleFormChange}
+          onClearText={handleClearText}
+          onClearFile={handleClearFile}
           onSubmit={() => {
             void handleSubmit();
           }}

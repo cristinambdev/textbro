@@ -84,7 +84,9 @@ a {
   gap: 1rem 1.5rem;
   width: min(100% - 2rem, 56rem);
   margin-inline: auto;
-  padding-block: 0.7rem;
+  /* Short bar: the cropped mark is the tallest thing in the header, so extra
+     vertical padding only floats it inside empty space. */
+  padding-block: 0.25rem;
 }
 
 /* Tight leading on the wordmark and no gap to the tagline, so the two read as
@@ -107,30 +109,19 @@ a {
 }
 
 /* Logo and wordmark travel together, so the header keeps them as one flex item
-   and the sample-text button stays pinned to the opposite edge. Gap is only the
-   space after the book edge; the PNG's own inset is pulled in on .app-logo. */
+   and the sample-text button stays pinned to the opposite edge. */
 .app-brand {
   display: flex;
   align-items: center;
-  gap: 0.2rem;
+  gap: 0.35rem;
   min-width: 0;
 }
 
-/* textbro_logo.png is 1536×1024 with the opaque mark inset at (71, 55, 1468, 922).
-   Negative margins equal that inset so the flex item is the book itself: the
-   wordmark sits against the mark, and align-items: center lines the mark up
-   with the title block instead of the taller transparent box (more padding
-   below the book than above it). */
 .app-logo {
-  --logo-w: 72px;
-  --logo-h: 48px;
   display: block;
   flex: none;
-  width: var(--logo-w);
-  height: var(--logo-h);
-  margin: calc(var(--logo-h) * -55 / 1024) calc(var(--logo-w) * -68 / 1536)
-    calc(var(--logo-h) * -102 / 1024) calc(var(--logo-w) * -71 / 1536);
-  object-fit: contain;
+  width: 88px;
+  height: auto;
 }
 
 .app-status,
@@ -178,9 +169,14 @@ a {
   border: 1px solid var(--border);
 }
 
-.secondary-btn:hover {
+.secondary-btn:hover:not(:disabled) {
   background: var(--tint);
   border-color: var(--brand-navy);
+}
+
+.secondary-btn:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
 }
 
 /* The one-click demo is an outlined navy pill: it reads as a quiet utility in
@@ -213,7 +209,8 @@ a {
   flex: none;
 }
 
-.primary-btn:disabled {
+.primary-btn:disabled,
+.secondary-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
@@ -223,8 +220,10 @@ a {
 .input-form {
   display: flex;
   flex-direction: column;
-  gap: 2rem;
-  padding: 2rem;
+  /* Sections stack as one workbench; a short gap keeps the title, source,
+     settings, and submit button from reading as separate cards. */
+  gap: 1.1rem;
+  padding: 1.5rem;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -248,7 +247,7 @@ a {
 
 .form-intro {
   width: 100%;
-  margin: 0.4rem 0 0;
+  margin: 0.25rem 0 0;
   color: var(--text-secondary);
 }
 
@@ -257,7 +256,7 @@ a {
 .form-section {
   display: flex;
   flex-direction: column;
-  gap: 0.7rem;
+  gap: 0.45rem;
 }
 
 .form-label,
@@ -267,6 +266,7 @@ a {
 
 .form-label {
   display: block;
+  margin: 0;
 }
 
 .form-fieldset {
@@ -275,7 +275,7 @@ a {
   border: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.4rem;
 }
 
 .form-legend {
@@ -285,13 +285,13 @@ a {
 .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1rem 1.25rem;
+  gap: 0.65rem 1rem;
 }
 
 .form-field {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.25rem;
   min-width: 0;
 }
 
@@ -312,6 +312,15 @@ a {
   line-height: 1.5;
 }
 
+/* "Rensa text" belongs to the textarea the way "Ta bort fil" belongs to the
+   filename. The row exists only while there is text, and the button sits in
+   the top-right so it does not sit in the writing area. */
+.source-text-header {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
 /* Picker button and filename chip share a row and wrap on narrow cards. */
 .file-row {
   display: flex;
@@ -320,20 +329,12 @@ a {
   gap: 0.6rem;
 }
 
-/* The native control paints its filename with no way to colour only that
-   fragment, so the text is collapsed here (font-size: 0) and re-rendered as
-   .file-name-chip. The pseudo-element below restores the button's own size. */
-.file-input {
-  max-width: 100%;
-  font: inherit;
-  font-size: 0;
-  color: var(--text-secondary);
-}
-
-/* The picker matches the header wordmark's deep navy rather than introducing a
-   second accent; the yellow chip then reads clearly as the chosen file. */
-.file-input::file-selector-button {
-  margin-right: 0;
+/* Navy stand-in for the native picker. The real input is clipped inside so
+   the visible word can be "Välj fil" instead of the browser's own label. */
+.file-picker-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
   padding: 0.55rem 0.9rem;
   border: 1px solid var(--brand-navy);
   border-radius: 8px;
@@ -345,38 +346,113 @@ a {
   cursor: pointer;
 }
 
-.file-input::file-selector-button:hover {
+.file-picker-btn:hover {
   background: #0b2141;
   border-color: #0b2141;
 }
 
-/* Only the filename carries the highlight; the picker button above stays
-   neutral so the eye lands on what was chosen. Warm yellow keeps navy text at
-   ~8.5:1 contrast, so the chip stays readable at body size. */
+.file-picker-btn:has(.file-input:focus-visible) {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+/* Clipped rather than display:none so the label can still open the picker
+   and the ref can clear the chosen path. The filename is shown as
+   .file-name-chip because this control cannot colour that text. */
+.file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Status only: the name is not a control, so it keeps the yellow pill and
+   does not pick up a pointer or a hover lift. The box still matches .clear-btn
+   so one line sits at the same height as "Ta bort fil". */
 .file-name-chip {
+  display: inline-flex;
+  align-items: center;
   max-width: 100%;
-  padding: 0.3rem 0.6rem;
-  border-radius: 6px;
-  background: var(--brand-yellow);
-  color: var(--brand-navy);
+  padding: 0.55rem 0.9rem;
+  border: 1px solid #f2c96b;
+  border-radius: 8px;
+  background: #f2c96b;
+  color: #0f294a;
+  font-size: 1rem;
   font-weight: 600;
+  line-height: 1.2;
+  cursor: default;
   overflow-wrap: anywhere;
+}
+
+/* "Rensa text" and "Ta bort fil" are the actions; the filename badge is not.
+   Resting state stays neutral. Hover and keyboard focus shift to a soft
+   destructive tint so clearing reads as removal. The form is .no-print. */
+.clear-btn {
+  display: inline-flex;
+  align-items: center;
+  appearance: none;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #334155;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.clear-btn:hover:not(:disabled),
+.clear-btn:focus-visible {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #b91c1c;
+  outline-color: #b91c1c;
+}
+
+.clear-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* Hints run the full card width so the file-format note lines up with the
    textarea and the rest of the workbench instead of stopping at a measure cap. */
 .form-hint {
   margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
   color: var(--text-secondary);
 }
 
+/* Same vertical box as .clear-btn so a single line is as tall as "Ta bort fil".
+   Pale coral, not the logo coral: --danger text needs a light ground. */
 .form-hint-warning {
+  display: flex;
+  align-items: center;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid #fde8e2;
+  border-radius: 8px;
+  background: #fde8e2;
   color: var(--danger);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 .mode-options {
   display: grid;
-  gap: 0.75rem;
+  gap: 0.45rem;
 }
 
 .mode-option {
@@ -384,7 +460,7 @@ a {
   align-items: flex-start;
   gap: 0.65rem;
   margin: 0;
-  padding: 0.75rem 0.8rem;
+  padding: 0.55rem 0.7rem;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: #ffffff;
@@ -432,7 +508,7 @@ a {
 
 .toggle-group {
   display: grid;
-  gap: 0.85rem;
+  gap: 0.45rem;
 }
 
 .toggle-option {
@@ -449,6 +525,9 @@ a {
 
 .form-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
 }
 
 /* --- Worksheet on the desk --- */
@@ -820,11 +899,9 @@ a {
     padding: 1.25rem;
   }
 
-  /* A smaller mark leaves room for the tagline once the header stacks.
-     Height stays 3:2 so the same inset margins still crop the padding. */
+  /* A smaller mark leaves room for the tagline once the header stacks. */
   .app-logo {
-    --logo-w: 60px;
-    --logo-h: 40px;
+    width: 88px;
   }
 
   .form-row,

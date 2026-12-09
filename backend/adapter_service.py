@@ -13,6 +13,16 @@ from schemas import AdaptationResponse, ComprehensionQuestion, GlossaryItem, Tex
 
 logger = logging.getLogger(__name__)
 
+# Teacher-facing failures. The Gemini status and any missing configuration stay
+# in the server log; these sentences are what HTTP responses may show.
+# Affects: backend/main.py (forwards them as HTTP detail; overload uses HTTP 503).
+TEACHER_WORKSHEET_FAILED = (
+    "Det gick inte att skapa elevbladet just nu. Försök igen om en stund."
+)
+TEACHER_SERVICE_OVERLOADED = (
+    "Tjänsten är tillfälligt överbelastad. Vänta en stund och försök igen."
+)
+
 # --- Types & Constants ---
 TextMode = Literal["simplified", "chunked", "original"]
 # gemini-3.5-flash-lite is the current default, but a 503 means that one model is out of capacity. 
@@ -264,13 +274,20 @@ def _generate_content(client: genai.Client, prompt: str, text_mode: TextMode):
                 time.sleep(1.5)
                 continue
             if _is_model_capacity_error(err):
-                raise ValueError(
-                    "AI-tjänsten är tillfälligt överbelastad. Vänta en stund och försök igen."
-                ) from err
+                logger.exception(
+                    "Gemini model %s is overloaded (code=%s status=%s)",
+                    model,
+                    err.code,
+                    err.status,
+                )
+                raise ValueError(TEACHER_SERVICE_OVERLOADED) from err
             raise
-    raise ValueError(
-        "AI-tjänsten är tillfälligt överbelastad. Vänta en stund och försök igen."
-    ) from last_error
+    logger.error(
+        "All Gemini model candidates failed: %s",
+        last_error,
+        exc_info=last_error,
+    )
+    raise ValueError(TEACHER_SERVICE_OVERLOADED) from last_error
 
 
 # --- Public Service Functions ---
@@ -288,11 +305,17 @@ def generate_adaptation(
     """Call Gemini with structured JSON enforcement and return a validated worksheet.
 
     Raises:
-        ValueError: If GEMINI_API_KEY is missing from environment variables.
+        ValueError: Teacher-facing message when GEMINI_API_KEY is missing.
+            The missing variable name is written to the server log only.
     """
     api_key = os.environ.get("GEMINI_API_KEY")
     if not api_key:
-        raise ValueError("GEMINI_API_KEY saknas i miljövariablerna.")
+        # Chained so main.py's logger.exception still prints the variable name.
+        # The ValueError text itself stays teacher-facing.
+        logger.error("GEMINI_API_KEY saknas i miljövariablerna.")
+        raise ValueError(TEACHER_WORKSHEET_FAILED) from RuntimeError(
+            "GEMINI_API_KEY saknas i miljövariablerna."
+        )
 
     client = genai.Client(api_key=api_key)
     prompt = _build_prompt(

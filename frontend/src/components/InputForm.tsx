@@ -4,11 +4,14 @@
 // grade, subject, language, text mode, and scaffold options (US1/US2). The
 // component is fully controlled: App.tsx owns the AdaptationFormState and
 // receives partial field updates through onChange, so no form library is used.
-// Affects: frontend/src/App.tsx (owns formState/onChange/onSubmit),
-// frontend/src/types/textbro.ts (AdaptationFormState, TextMode), backend/main.py
-// (Form field names and defaults), and frontend/src/index.css (.no-print styles).
+// "Rensa text" and "Ta bort fil" each clear only the source they sit beside
+// (US5). Grade, subject, language, mode, and scaffolds stay untouched.
+// Affects: frontend/src/App.tsx (formState, onChange, onSubmit, onClearText,
+// onClearFile), frontend/src/types/textbro.ts (AdaptationFormState, TextMode),
+// backend/main.py (Form field names and defaults), and frontend/src/index.css
+// (.no-print, .clear-btn, .source-text-header, .file-picker-btn).
 
-import type { ChangeEvent, SubmitEvent } from "react";
+import { useEffect, useRef, type ChangeEvent, type SubmitEvent } from "react";
 import type { AdaptationFormState, TextMode } from "../types/textbro";
 
 // --- Props ---
@@ -22,6 +25,12 @@ interface InputFormProps {
   readonly onChange: (updated: Partial<AdaptationFormState>) => void;
   // Trigger the adaptation request from the parent.
   readonly onSubmit: () => void;
+  // Clear pasted text and the visible error (US5). The uploaded file, grade,
+  // subject, languages, text mode, and scaffolds stay as they are.
+  readonly onClearText: () => void;
+  // Detach only the uploaded file and clear the visible error (US5).
+  // Pasted text and the teacher's other settings stay as they are.
+  readonly onClearFile: () => void;
 }
 
 // --- Options ---
@@ -89,17 +98,61 @@ function getSelectedFile(event: ChangeEvent<HTMLInputElement>): File | null {
 // @param isLoading True while adaptText() is in flight.
 // @param onChange Apply a partial change to the shared form state.
 // @param onSubmit Trigger the adaptation request from the parent.
+// @param onClearText Clear pasted text and the visible error. The file stays.
+// @param onClearFile Detach only the uploaded file and clear the visible error.
 // @returns The controlled configuration form.
-export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFormProps) {
-  // The backend rejects empty requests, so the button stays disabled until the
+export function InputForm({
+  formState,
+  isLoading,
+  onChange,
+  onSubmit,
+  onClearText,
+  onClearFile,
+}: InputFormProps) {
+  // The file control is uncontrolled. React state going back to null does not
+  // empty it, so the same file could not be chosen again until value is reset.
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // The backend rejects empty requests, so Anpassa stays disabled until the
   // teacher has pasted text or picked a file. This mirrors backend/main.py.
   const hasSourceText = formState.text.trim().length > 0 || formState.file !== null;
+
+  // "Ta bort fil" and the sample button both drop the file from App state.
+  // This effect is what actually empties the native picker in those cases.
+  useEffect(() => {
+    if (formState.file === null && fileInputRef.current !== null) {
+      fileInputRef.current.value = "";
+    }
+  }, [formState.file]);
 
   // Submit the configuration to the parent without a browser page reload.
   // @param event Native form submit event.
   function handleSubmit(event: SubmitEvent<HTMLFormElement>): void {
     event.preventDefault();
     onSubmit();
+  }
+
+  //*******************************************************************************
+  // Wipe only the pasted text. The upload stays, because this control sits on
+  // the textarea the same way "Ta bort fil" sits on the filename.
+  function handleClearText(): void {
+    if (isLoading) {
+      return;
+    }
+    onClearText();
+  }
+
+  //*******************************************************************************
+  // Detach only the upload. Pasted text stays, because the teacher may still
+  // want to adapt what they typed after removing a file the API would prefer.
+  function handleClearFile(): void {
+    if (isLoading) {
+      return;
+    }
+    if (fileInputRef.current !== null) {
+      fileInputRef.current.value = "";
+    }
+    onClearFile();
   }
 
   //*******************************************************************************
@@ -116,8 +169,22 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
       {// --- Source Text & File (US1) ---
       }
       <section className="form-section">
-        {/* The visible "Källtext" label is gone to keep the card compact; the
-            aria-label preserves the accessible name for screen readers. */}
+        {/* Shown only once there is text to clear, matching "Ta bort fil".
+            The visible "Källtext" label stays off the card; the textarea's
+            aria-label still names the field for screen readers. */}
+        {formState.text.length > 0 && (
+          <div className="source-text-header">
+            <button
+              type="button"
+              className="clear-btn"
+              aria-label="Rensa inklistrad text"
+              disabled={isLoading}
+              onClick={handleClearText}
+            >
+              Rensa text
+            </button>
+          </div>
+        )}
         <textarea
           id="source-text"
           className="text-input source-text"
@@ -128,26 +195,41 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
           onChange={(event) => onChange({ text: event.target.value })}
         />
 
-        <label className="form-label" htmlFor="source-file">
-          … eller ladda upp en fil
-        </label>
+        <p className="form-label">… eller ladda upp en fil</p>
         <div className="file-row">
-          <input
-            id="source-file"
-            className="file-input"
-            type="file"
-            accept={ACCEPTED_FILE_TYPES}
-            onChange={(event) => onChange({ file: getSelectedFile(event) })}
-          />
-          {/* A native file input cannot colour just its filename, so the control's
-              own text is collapsed in CSS and the name is shown as a palette chip. */}
-          {formState.file && (
-            <span className="file-name-chip">{formState.file.name}</span>
+          {/* The browser owns the native button text ("Bläddra" / "Choose file"),
+              so the input is clipped and this label is the Swedish control. */}
+          <label className="file-picker-btn">
+            Välj fil
+            <input
+              id="source-file"
+              ref={fileInputRef}
+              className="file-input"
+              type="file"
+              accept={ACCEPTED_FILE_TYPES}
+              onChange={(event) => onChange({ file: getSelectedFile(event) })}
+            />
+          </label>
+          {/* The clipped input cannot colour its filename, so the chosen name
+              is shown as a palette chip beside "Välj fil". */}
+          {formState.file !== null && (
+            <>
+              <span className="file-name-chip">{formState.file.name}</span>
+              <button
+                type="button"
+                className="clear-btn"
+                aria-label="Ta bort uppladdad fil"
+                disabled={isLoading}
+                onClick={handleClearFile}
+              >
+                Ta bort fil
+              </button>
+            </>
           )}
         </div>
         <p className="form-hint">
-          Tillåtna format: .txt, .pdf och .docx. Filen bearbetas i minnet och sparas
-          aldrig på disk.
+          Tillåtna format: .txt, .pdf och .docx. Filen sparas inte. Den används bara
+          för att skapa elevbladet.
         </p>
 
         {/* Backend gives an uploaded file priority over pasted text; say so to
@@ -337,7 +419,7 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
           disabled={isLoading || !hasSourceText}
           aria-busy={isLoading}
         >
-          {isLoading ? "Anpassar texten …" : "Anpassa"}
+          {isLoading ? "Skapar elevbladet …" : "Anpassa"}
         </button>
       </div>
     </form>

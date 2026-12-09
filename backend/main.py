@@ -8,12 +8,18 @@ backend/tests/test_health.py (GET /health).
 """
 
 import logging
+import os
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
-from adapter_service import TextMode, generate_adaptation
+from adapter_service import (
+    TEACHER_SERVICE_OVERLOADED,
+    TEACHER_WORKSHEET_FAILED,
+    TextMode,
+    generate_adaptation,
+)
 from file_parser import extract_text_from_upload
 from schemas import AdaptationResponse
 
@@ -27,6 +33,7 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
+logger = logging.getLogger(__name__)
 
 # --- App & CORS Setup ---
 app = FastAPI(
@@ -44,6 +51,9 @@ allowed_origins = [
     for origin in os.environ.get("CORS_ORIGINS", default_origins).split(",")
     if origin.strip()
 ]
+# Multipart uploads send Content-Type. "*" lets that preflight through for
+# every origin listed above.
+allowed_headers = ["*"]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
@@ -124,20 +134,16 @@ async def adapt_text(
             include_sentence_starters=include_sentence_starters,
         )
     except ValueError as err:
-        message = str(err)
-        if "GEMINI_API_KEY" in message:
-            logger.error("Configuration error during adaptation: %s", message)
-            raise HTTPException(
-                status_code=500,
-                detail="Tjänsten är inte korrekt inställd just nu. Försök igen senare.",
-            ) from err
-        raise HTTPException(
-            status_code=503,
-            detail="Tjänsten är tillfälligt överbelastad. Vänta en stund och försök igen.",
-        ) from err
+        # adapter_service logs the missing key or Gemini status, then raises a
+        # teacher-facing sentence. Log the chained cause here as well so an
+        # operator reading only this module still sees the underlying failure.
+        # Affects: adapter_service.py (TEACHER_SERVICE_OVERLOADED / TEACHER_WORKSHEET_FAILED).
+        logger.exception("Worksheet generation failed: %s", err.__cause__ or err)
+        status_code = 503 if str(err) == TEACHER_SERVICE_OVERLOADED else 500
+        raise HTTPException(status_code=status_code, detail=str(err)) from err
     except Exception as err:
         logger.exception("Unexpected error during worksheet generation")
         raise HTTPException(
             status_code=502,
-            detail="Det gick inte att skapa elevbladet just nu. Försök igen om en stund.",
+            detail=TEACHER_WORKSHEET_FAILED,
         ) from err

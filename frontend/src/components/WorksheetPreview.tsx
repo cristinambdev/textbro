@@ -32,7 +32,6 @@ interface WorksheetPreviewProps {
 // --- Helpers ---
 
 // Render multi-paragraph text cleanly without leaking raw Markdown heading hashes.
-//
 // @param rawText Adapted or chunk body that may contain blank-line paragraphs and # headings.
 // @returns Paragraph and heading elements ready for the printable sheet.
 function renderTextBlocks(rawText: string) {
@@ -48,10 +47,9 @@ function renderTextBlocks(rawText: string) {
     return <p key={index}>{block}</p>;
   });
 }
-//*******************************************************************************
 
+//*******************************************************************************
 // Format the full worksheet as plain text for quick clipboard pasting into LMS/Docs.
-//
 // @param worksheet Structured E-level payload from POST /api/adapt.
 // @returns A single plain-text string with title, glossary, body, and questions.
 function formatWorksheetAsPlainText(worksheet: AdaptationResponse): string {
@@ -99,12 +97,11 @@ function formatWorksheetAsPlainText(worksheet: AdaptationResponse): string {
 
   return lines.join("\n").trim();
 }
-//*******************************************************************************
 
+//*******************************************************************************
 // --- Subcomponents ---
 
 // Shared question layout so chunk check-ins and final questions print the same way.
-//
 // @param questions E-level questions, optionally with a sentence starter.
 // @returns An ordered list with starters and ruled answer lines.
 function QuestionList({ questions }: Readonly<{ questions: readonly ComprehensionQuestion[] }>) {
@@ -136,12 +133,11 @@ function QuestionList({ questions }: Readonly<{ questions: readonly Comprehensio
     </ol>
   );
 }
-//*******************************************************************************
 
+//*******************************************************************************
 // --- Main Component ---
 
 // Show the generated worksheet on screen and offer edit, copy, and print.
-//
 // @param worksheet Structured E-level payload from POST /api/adapt.
 // @param subject Teacher-selected subject, printed in the sheet header.
 // @param grade Teacher-selected grade, printed in the sheet header.
@@ -178,15 +174,15 @@ export function WorksheetPreview({ worksheet, subject, grade }: WorksheetPreview
       // Clipboard API may be blocked in non-HTTPS contexts; ignore silently.
     }
   }
-  //*******************************************************************************
 
+  //*******************************************************************************
   // Toggle between the formatted reading view and the Quill editor. Edits are
   // already stored on every keystroke, so "Klar" only needs to flip the view.
   function handleToggleEdit() {
     setIsEditing((current) => !current);
   }
-  //*******************************************************************************
 
+  //*******************************************************************************
   return (
     <section className="worksheet-wrapper" aria-label="Genererat elevblad">
       {// Screen-only toolbar hidden during printing
@@ -337,4 +333,5 @@ export function WorksheetPreview({ worksheet, subject, grade }: WorksheetPreview
     </section>
   );
 }
+
 //*******************************************************************************

@@ -74,14 +74,16 @@ export async function adaptText(formState: AdaptationFormState): Promise<Adaptat
     });
 
     if (!response.ok) {
-      let errorMessage = "Något gick fel vid anpassningen av texten.";
+      // FastAPI validation errors put a list in `detail`. Only a plain string
+      // is safe to show; a list would put field names in front of the teacher.
+      let errorMessage = "Något gick fel när elevbladet skulle skapas. Försök igen.";
       try {
-        const errorData = (await response.json()) as { detail?: string };
-        if (errorData.detail) {
+        const errorData = (await response.json()) as { detail?: unknown };
+        if (typeof errorData.detail === "string" && errorData.detail.trim().length > 0) {
           errorMessage = errorData.detail;
         }
       } catch {
-        // Keep default Swedish error message if the server response is not JSON.
+        // Keep the teacher-facing message when the body is not JSON.
       }
       throw new Error(errorMessage);
     }
