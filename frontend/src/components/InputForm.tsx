@@ -183,7 +183,7 @@ export function InputForm({
               "Välj fil" control and still opens the native picker. */}
           <label className="file-picker-btn">
             Välj fil
-            <input
+          <input
               ref={fileInputRef}
               id="source-file"
               className="file-input"
