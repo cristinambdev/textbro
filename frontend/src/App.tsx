@@ -1,4 +1,4 @@
-// Root state for Textbro's E-level worksheet generator (US1–US3).
+// Root state for Trisco's E-level worksheet generator (US1–US3).
 //
 // Owns the teacher form, the latest worksheet, and the loading/error status so
 // InputForm stays controlled and WorksheetPreview renders only after adaptText()
@@ -126,7 +126,7 @@ export function App() {
         <div className="app-header-inner">
           <div className="app-brand">
             {/* alt stays empty because the adjacent h1 already names the product;
-                a duplicate label would only repeat "Textbro" to screen readers. */}
+                a duplicate label would only repeat "Trisco" to screen readers. */}
             <img
               className="app-logo"
               src="/textbro_logo.png"
@@ -135,8 +135,8 @@ export function App() {
               height={48}
             />
             <div>
-              <h1>Textbro</h1>
-              <p>Anpassa skoltexter till E-nivå</p>
+              <h1>Trisco</h1>
+              <p>Textanpassning, ordlistor och läsförståelse i ett steg</p>
             </div>
           </div>
           <button

@@ -1,4 +1,4 @@
-// Shared TypeScript contracts for Textbro's worksheet generator UI.
+// Shared TypeScript contracts for Trisco's worksheet generator UI.
 // Mirrors the Pydantic models in backend/schemas.py so API payloads and UI
 // components share identical field names and nullability rules.
 // Affects: frontend/src/App.tsx, frontend/src/components/*, and backend/schemas.py.

@@ -1,4 +1,4 @@
-// Mount the Textbro React app into the page root.
+// Mount the Trisco React app into the page root.
 // Affects: frontend/src/App.tsx and frontend/index.html.
 
 import { StrictMode } from 'react'

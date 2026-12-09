@@ -29,7 +29,7 @@ import type { AdaptationResponse, ComprehensionQuestion } from "../types/textbro
 const ANSWER_LINE = "_".repeat(72);
 
 // Quill's representation of an empty line. Inside .ql-editor every block has
-// margin 0, so section gaps (title -> Ordlista, text -> Läsförståelsefrågor)
+// margin 0, so section gaps (Ordlista -> Del 1, text -> Kontrollfrågor)
 // must live in the document itself. htmlToPlainText drops empty blocks, so
 // these never reach the clipboard.
 const BLANK_LINE = "<p><br></p>";
@@ -169,8 +169,10 @@ export function worksheetToHtml(worksheet: AdaptationResponse): string {
 
   // One blank line opens every section so the sheet breathes in the editor
   // and in the .ql-editor preview exactly like the structured render does.
+  // The glossary is the exception: it hugs the title (see .glossary-box in
+  // index.css), so only the h2 margin separates them.
   if (worksheet.glossary.length > 0) {
-    parts.push(BLANK_LINE, "<h3>Ordlista</h3>");
+    parts.push("<h3>Ordlista</h3>");
     for (const entry of worksheet.glossary) {
       parts.push(`<p><strong>${escapeHtml(entry.term)}</strong> – ${escapeHtml(entry.explanation)}</p>`);
     }
@@ -181,7 +183,8 @@ export function worksheetToHtml(worksheet: AdaptationResponse): string {
       parts.push(BLANK_LINE, `<h3>Del ${index + 1}: ${escapeHtml(stripHeadingMarks(chunk.heading))}</h3>`);
       parts.push(bodyToHtml(chunk.text));
       if (chunk.questions.length > 0) {
-        parts.push("<h4>Kontrollfrågor</h4>");
+        // Blank line mirrors .chunk-questions' margin: reading ends, writing begins.
+        parts.push(BLANK_LINE, "<h4>Kontrollfrågor</h4>");
         parts.push(questionsToHtml(chunk.questions));
       }
     });

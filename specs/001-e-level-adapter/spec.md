@@ -32,7 +32,7 @@
 - **US5 (Clear Source Text and Uploaded File):** As a teacher, I want to clear the pasted text and/or detach an uploaded file with one click so I can start a new adaptation without refreshing the browser or re-selecting my grade, subject, and language settings.
 
 **Acceptance Criteria:**
-- A `"Rensa"` button appears in the teacher form actions alongside `"Anpassa till E-nivå"` (disabled while loading or when both text and file are already empty).
+- A `"Rensa"` button appears in the teacher form actions alongside `"Anpassa"` (disabled while loading or when both text and file are already empty).
 - Clicking `"Rensa"` clears the source textarea, clears any attached file (including the native file input display), and clears any visible error message while preserving `grade`, `subject`, `text_language`, `support_language`, `text_mode`, and scaffold toggles.
 - When a file is selected, a `"Ta bort fil"` control lets the teacher remove only the uploaded file without clearing pasted text.
 

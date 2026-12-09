@@ -541,7 +541,7 @@ a {
 }
 
 .sheet-title {
-  margin: 0 0 1rem;
+  margin: 0 0 0.5rem;
   font-family: var(--face-brand);
   font-size: 1.75rem;
   font-weight: 800;
@@ -553,11 +553,17 @@ a {
   margin-top: 1.35rem;
 }
 
-/* The glossary is pre-reading support. A larger gap keeps it from sitting
-   against the first paragraph of the student text, on screen and in print. */
+/* The glossary belongs to the title block (it is pre-reading support for the
+   text that follows), so it hugs the title rather than opening a new section. */
+.glossary-box {
+  margin-top: 0.5rem;
+}
+
+/* A slightly larger gap than between ordinary sections keeps the glossary
+   from sitting against the first paragraph of the student text. */
 .glossary-box + .sheet-section,
 .glossary-box + .chunks-container {
-  margin-top: 2.75rem;
+  margin-top: 1.5rem;
 }
 
 .sheet-section h3,
@@ -625,8 +631,10 @@ a {
   margin-top: 0;
 }
 
+/* Reading ends, writing begins: the gap marks the switch so "Kontrollfrågor"
+   does not read as a caption under the framed text. */
 .chunk-questions {
-  margin-top: 0.85rem;
+  margin-top: 1.75rem;
 }
 
 .question-list {
@@ -768,7 +776,7 @@ a {
    section headings ("Ordlista", "Del 1", "Läsförståelsefrågor"), h4 the
    subheadings inside the text and "Kontrollfrågor". */
 .worksheet-sheet .ql-snow .ql-editor h2 {
-  margin: 0 0 1rem;
+  margin: 0 0 0.5rem;
   font-family: var(--face-brand);
   font-size: 1.75rem;
   font-weight: 800;

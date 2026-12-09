@@ -1,4 +1,4 @@
-// HTTP client for communicating with Textbro's FastAPI backend.
+// HTTP client for communicating with Trisco's FastAPI backend.
 //
 // Uses native browser fetch() and FormData so text inputs and binary file
 // uploads (.txt, .pdf, .docx) share a single multipart request without extra

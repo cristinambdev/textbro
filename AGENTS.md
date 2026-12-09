@@ -1,4 +1,4 @@
-# AGENTS.md — Textbro
+# AGENTS.md — Trisco
 
 ## Architecture & File Structure
 Keep files small and focused on a single responsibility:

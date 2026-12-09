@@ -1,14 +1,17 @@
-"""Pedagogical prompt assembly and Gemini structured-output calls for Textbro.
+"""Pedagogical prompt assembly and Gemini structured-output calls for Trisco.
 Affects: backend/main.py (caller) and backend/schemas.py (response contract).
 """
 
 import html
+import logging
 import os
 import time
 from typing import Literal
 from google import genai
 from google.genai import errors, types
 from schemas import AdaptationResponse, ComprehensionQuestion, GlossaryItem, TextChunk
+
+logger = logging.getLogger(__name__)
 
 # --- Types & Constants ---
 TextMode = Literal["simplified", "chunked", "original"]
@@ -191,30 +194,58 @@ def _plain_chunk(chunk: TextChunk) -> None:
         _plain_question(question)
 
 
+def _log_token_usage(
+    model: str,
+    text_mode: TextMode,
+    response: types.GenerateContentResponse,
+) -> None:
+    """Log input, output, and total token counts for one successful Gemini call.
+    Only the counts are written. The prompt and the source text stay out of the
+    log so student material is never written to disk.
+    getattr plus an int check keeps pytest mocks that omit usage_metadata, or
+    store a non-integer there, from raising TypeError.
+    @param model Model id that produced this response.
+    @param text_mode Teacher-selected adaptation mode for this call.
+    @param response Successful generate_content response.
+    """
+    usage = getattr(response, "usage_metadata", None)
+    input_tokens = getattr(usage, "prompt_token_count", None)
+    output_tokens = getattr(usage, "candidates_token_count", None)
+    total_tokens = getattr(usage, "total_token_count", None)
+    logger.info(
+        "Gemini tokens | model=%s mode=%s input=%s output=%s total=%s",
+        model,
+        text_mode,
+        input_tokens if isinstance(input_tokens, int) else None,
+        output_tokens if isinstance(output_tokens, int) else None,
+        total_tokens if isinstance(total_tokens, int) else None,
+    )
+
+
 def _is_model_capacity_error(err: errors.APIError) -> bool:
     """Return whether this Gemini error is a temporary overload of one model.
-
     @param err Error raised by google-genai.
     @returns True for HTTP 429/503 and for UNAVAILABLE or RESOURCE_EXHAUSTED.
     """
     return err.code in {429, 503} or err.status in {"UNAVAILABLE", "RESOURCE_EXHAUSTED"}
 
 
-def _generate_content(client: genai.Client, prompt: str):
+def _generate_content(client: genai.Client, prompt: str, text_mode: TextMode):
     """Call Gemini, moving to the next Flash model when one is overloaded.
-
     A 404 means that model id is not on this key, so the next candidate is
     tried immediately. A 503 waits briefly, because demand spikes pass.
-
+    Token counts are logged after a successful response and never include
+    the prompt.
     @param client Configured GenAI client.
     @param prompt Pedagogical instruction including the source text.
+    @param text_mode Teacher-selected mode, recorded beside the token counts.
     @returns The raw generate_content response from the first model that answers.
     @raises ValueError: When every candidate is overloaded.
     """
     last_error: errors.APIError | None = None
     for index, model in enumerate(MODEL_CANDIDATES):
         try:
-            return client.models.generate_content(
+            response = client.models.generate_content(
                 model=model,
                 contents=prompt,
                 config=types.GenerateContentConfig(
@@ -223,6 +254,8 @@ def _generate_content(client: genai.Client, prompt: str):
                     temperature=0.3,
                 ),
             )
+            _log_token_usage(model, text_mode, response)
+            return response
         except errors.APIError as err:
             last_error = err
             if err.code == 404:
@@ -276,7 +309,7 @@ def generate_adaptation(
 
     # Low temperature (0.3) is set in _generate_content so school facts stay close
     # to the source. That helper also leaves a model that answers 503.
-    response = _generate_content(client, prompt)
+    response = _generate_content(client, prompt, text_mode)
 
     result = (
         response.parsed

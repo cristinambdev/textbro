@@ -1,4 +1,4 @@
-// Teacher configuration form for Textbro's E-level worksheet generator.
+// Teacher configuration form for Trisco's E-level worksheet generator.
 //
 // Renders the source input (pasted text or in-memory file upload) together with
 // grade, subject, language, text mode, and scaffold options (US1/US2). The
@@ -337,7 +337,7 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
           disabled={isLoading || !hasSourceText}
           aria-busy={isLoading}
         >
-          {isLoading ? "Anpassar texten …" : "Anpassa till E-nivå"}
+          {isLoading ? "Anpassar texten …" : "Anpassa"}
         </button>
       </div>
     </form>

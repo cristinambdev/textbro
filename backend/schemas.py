@@ -1,4 +1,4 @@
-"""Pydantic data contracts for Textbro's Gemini JSON output.
+"""Pydantic data contracts for Trisco's Gemini JSON output.
 
 These models are the structured-output schema sent to Gemini and the JSON body
 returned by POST /api/adapt. Field names and nullability must stay identical

@@ -1,4 +1,4 @@
-# Tasks: E-Level Text Adapter (Textbro)
+# Tasks: E-Level Text Adapter (Trisco)
 
 **Input**: Design documents from `/specs/001-e-level-adapter/` (`spec.md`, `plan.md`)
 **Constraints**: `constitution.md` (RAM-only processing, minimal dependencies) & `AGENTS.md` (header docstrings, impact notes)

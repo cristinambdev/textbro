@@ -1,4 +1,4 @@
-// Vite config for the Textbro React frontend.
+// Vite config for the Trisco React frontend.
 // https://vite.dev/config/
 
 import react from '@vitejs/plugin-react'

@@ -1,4 +1,4 @@
-// Printable E-level student worksheet renderer for Textbro.
+// Printable E-level student worksheet renderer for Trisco.
 //
 // Displays the adapted or chunked text, optional glossary, and comprehension
 // questions with sentence starters and ruled writing lines for A4 printing.

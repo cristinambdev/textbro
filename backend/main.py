@@ -1,9 +1,11 @@
-"""FastAPI entry point, CORS setup, and HTTP routes for Textbro.
+"""FastAPI entry point, CORS setup, and HTTP routes for Trisco.
 
 Keeps HTTP request handling thin by delegating file extraction to file_parser.py
 and pedagogical AI adaptation to adapter_service.py.
 Affects: frontend/src/ (API contract for POST /api/adapt and GET /api/health).
 """
+
+import logging
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -16,10 +18,18 @@ from schemas import AdaptationResponse
 # Load GEMINI_API_KEY from a local .env file if present during development.
 load_dotenv()
 
+# adapter_service logs token counts at INFO. This must run before FastAPI is
+# created so those lines show in the Uvicorn console. Uvicorn leaves the root
+# logger at WARNING, which would hide them.
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+)
+
 # --- App & CORS Setup ---
 app = FastAPI(
-    title="Textbro API",
-    description="Anpassar skoltexter till E-nivå med valbara textlägen och stödmoduler.",
+    title="Trisco API",
+    description="Textanpassning, ordlistor och läsförståelse i ett steg, med valbara textlägen och stödmoduler.",
     version="0.1.0",
 )
 

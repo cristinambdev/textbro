@@ -1,6 +1,6 @@
 ---
 name: sdd-task
-description: Implement one numbered task from tasks.md following Textbro's Spec-Driven Development rules.
+description: Implement one numbered task from tasks.md following Trisco's Spec-Driven Development rules.
 ---
 
 # SDD Single-Task Execution
