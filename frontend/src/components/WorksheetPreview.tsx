@@ -7,11 +7,12 @@
 // constitution.md Rule 4) and survives toggling until App passes a new
 // worksheet, at which point it is discarded. AdaptationResponse itself is
 // never mutated, so types/textbro.ts stays a pure mirror of schemas.py.
-// Affects: frontend/src/App.tsx (parent), frontend/src/components/QuillEditor.tsx,
+// App passes a ref so it can scroll this section into view when a new
+// elevblad arrives. Affects: frontend/src/App.tsx (parent), frontend/src/components/QuillEditor.tsx,
 // frontend/src/utils/worksheetHtml.ts, and frontend/src/index.css (T014 styles
 // .sheet-editor and .worksheet-rendered-body on screen and in @media print).
 
-import { useState } from "react";
+import { useState, type Ref } from "react";
 import type { AdaptationResponse, ComprehensionQuestion } from "../types/textbro";
 import { QuillEditor } from "./QuillEditor";
 import {
@@ -26,7 +27,9 @@ import {
 interface WorksheetPreviewProps {
   readonly worksheet: AdaptationResponse;
   readonly subject: string;
-  readonly grade: string;
+  // App owns the scroll. The ref stays on this section so the toolbar, not a
+  // wrapper, is what lands at the top of the window.
+  readonly ref?: Ref<HTMLElement>;
 }
 
 // --- Helpers ---
@@ -144,10 +147,10 @@ function QuestionList({ questions }: Readonly<{ questions: readonly Comprehensio
 
 // Show the generated worksheet on screen and offer edit, copy, and print.
 // @param worksheet Structured E-level payload from POST /api/adapt.
-// @param subject Teacher-selected subject, printed in the sheet header.
-// @param grade Teacher-selected grade, printed in the sheet header.
+// @param subject Teacher-selected subject, printed alone at the top right of the sheet.
+// @param ref Section App scrolls into view when this worksheet object is new.
 // @returns The preview toolbar and the printable A4 sheet.
-export function WorksheetPreview({ worksheet, subject, grade }: WorksheetPreviewProps) {
+export function WorksheetPreview({ worksheet, subject, ref }: WorksheetPreviewProps) {
   const [copied, setCopied] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   // null until the teacher's first real edit, so an untouched sheet keeps the
@@ -189,7 +192,7 @@ export function WorksheetPreview({ worksheet, subject, grade }: WorksheetPreview
 
   //*******************************************************************************
   return (
-    <section className="worksheet-wrapper" aria-label="Genererat elevblad">
+    <section ref={ref} className="worksheet-wrapper" aria-label="Genererat elevblad">
       {// Screen-only toolbar hidden during printing
       }
       <div className="worksheet-toolbar no-print">
@@ -226,20 +229,29 @@ export function WorksheetPreview({ worksheet, subject, grade }: WorksheetPreview
       }
       <article className="worksheet-sheet" lang="und" spellCheck={false} translate="no">
         <header className="sheet-header">
+          {/* The subject name sits above the writing rules, at the right edge.
+              Grade stays on the teacher form and in the adapt request; the
+              printed sheet shows the subject alone. */}
+          <div className="sheet-meta">
+            <span>{subject}</span>
+          </div>
           <div className="student-fields">
             <p className="student-field">
               <span>Namn:</span>
               <span className="field-rule" aria-hidden="true" />
             </p>
-            <p className="student-field">
-              <span>Datum:</span>
-              <span className="field-rule" aria-hidden="true" />
-            </p>
-          </div>
-          <div className="sheet-meta">
-            <span>{subject}</span>
-            <span>•</span>
-            <span>{grade}</span>
+            {/* Klass and Datum share a row so the date sits beside the class
+                instead of pushing the title further down the page. */}
+            <div className="student-field-row">
+              <p className="student-field">
+                <span>Klass:</span>
+                <span className="field-rule" aria-hidden="true" />
+              </p>
+              <p className="student-field">
+                <span>Datum:</span>
+                <span className="field-rule" aria-hidden="true" />
+              </p>
+            </div>
           </div>
         </header>
 

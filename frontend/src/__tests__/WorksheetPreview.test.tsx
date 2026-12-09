@@ -3,7 +3,9 @@
 // "# " line into a heading and show the glossary and sentence starter;
 // chunked must show "Del 1" with inline Kontrollfrågor; original with empty
 // scaffolds must show only the source passage.
-// Affects: frontend/src/components/WorksheetPreview.tsx and
+// The header case checks that the subject name sits above Namn, Klass, and Datum.
+// Affects: frontend/src/components/WorksheetPreview.tsx,
+// frontend/src/index.css (.sheet-header, .sheet-meta), and
 // frontend/src/utils/worksheetHtml.ts (heading marks and reading blocks).
 
 import { render, screen } from "@testing-library/react";
@@ -29,16 +31,40 @@ function worksheet(overrides: Partial<AdaptationResponse> = {}): AdaptationRespo
 
 //*******************************************************************************
 
-// Subject and grade are header chrome. The assertions below are about the body.
+// The subject is header chrome. The assertions below are about the body.
 // @param sheet Worksheet for one text mode.
 function renderSheet(sheet: AdaptationResponse): void {
-  render(<WorksheetPreview worksheet={sheet} subject="SO / NO" grade="Åk 7–9" />);
+  render(<WorksheetPreview worksheet={sheet} subject="SO / NO" />);
 }
 
 //*******************************************************************************
 // --- Tests ---
 
 describe("WorksheetPreview", () => {
+  // The subject line is the first thing on the sheet and sits at the right.
+  // Namn has its own line. Klass and Datum share the line under it.
+  it("places the subject above Namn, Klass, and Datum", () => {
+    render(<WorksheetPreview worksheet={worksheet()} subject="Spanska" />);
+
+    const header = screen.getByText("Namn:").closest("header");
+    const meta = header?.querySelector(".sheet-meta");
+    const fields = header?.querySelector(".student-fields");
+    const labels = Array.from(fields?.querySelectorAll(".student-field span:first-child") ?? [], (node) => node.textContent);
+    const classField = screen.getByText("Klass:").closest(".student-field");
+    const dateField = screen.getByText("Datum:").closest(".student-field");
+
+    expect(header).not.toBeNull();
+    expect(meta?.textContent).toBe("Spanska");
+    // The subject line is the header's first child, so it sits above the writing rules.
+    expect(header?.firstElementChild).toBe(meta);
+    expect(meta?.compareDocumentPosition(fields!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(labels).toEqual(["Namn:", "Klass:", "Datum:"]);
+    // Klass and Datum share one row. Namn stays on the line above them.
+    expect(classField?.parentElement).toBe(dateField?.parentElement);
+    expect(classField?.parentElement).toHaveClass("student-field-row");
+    expect(screen.getByText("Namn:").closest(".student-field")?.parentElement).toBe(fields);
+  });
+
   it("renders a simplified sheet with headings, a glossary, and Meningsstartare", () => {
     renderSheet(
       worksheet({
