@@ -264,9 +264,9 @@ export function App() {
         />
 
         {isLoading && (
-          <p className="app-status no-print" role="status">
+          <output className="app-status no-print">
             {loadingStatus}
-          </p>
+          </output>
         )}
 
         {error && (

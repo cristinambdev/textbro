@@ -182,8 +182,8 @@ export function InputForm({
           {/* .file-input is clipped in index.css; this label is the visible
               "Välj fil" control and still opens the native picker. */}
           <label className="file-picker-btn">
-            Välj fil
-          <input
+            <span>Välj fil</span>
+            <input
               ref={fileInputRef}
               id="source-file"
               className="file-input"
