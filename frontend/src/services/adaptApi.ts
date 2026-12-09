@@ -4,7 +4,9 @@
 // HTTP client dependencies.
 // Affects: frontend/src/App.tsx (adaptText caller, toSwedishErrorMessage, and
 // the silent GET /health warm-up, which reuses API_BASE_URL),
-// backend/main.py (POST /api/adapt), and frontend/src/__tests__/adaptApi.test.ts.
+// frontend/src/components/InputForm.tsx (MAX_SOURCE_CHARS and the submit guard),
+// backend/main.py (POST /api/adapt, same 12,000-character cap), and
+// frontend/src/__tests__/adaptApi.test.ts.
 
 import type { AdaptationFormState, AdaptationResponse } from "../types/textbro";
 
@@ -20,6 +22,16 @@ export const API_BASE_URL = "http://127.0.0.1:8000";
 // Affects: frontend/src/App.tsx (timeout copy in toSwedishErrorMessage) and
 // frontend/src/__tests__/adaptApi.test.ts (advances this budget).
 export const ADAPT_REQUEST_TIMEOUT_MS = 75000;
+
+// Same cap as backend/main.py MAX_SOURCE_CHARS. A longer paste is refused here
+// so the request, and therefore Gemini, never starts. Uploads are measured
+// after extraction on the server. Affects: InputForm.tsx and backend/main.py.
+export const MAX_SOURCE_CHARS = 12_000;
+
+// Locked to the HTTP 400 detail in backend/main.py. The form shows this
+// sentence before submit; adaptText throws it if the form is bypassed.
+export const SOURCE_TOO_LONG_MESSAGE =
+  "Texten är för lång (max 12 000 tecken). Korta ner den eller ladda upp ett kortare avsnitt.";
 
 // Sentences the teacher may see. 500/503 never echo the response body: a proxy
 // or the model client can put a traceback in `detail`. These match
@@ -40,6 +52,21 @@ const TEACHER_GENERIC_FAILURE =
 
 // --- Helpers ---
 
+// Decide whether the paste that would be sent is over the free-tier cap.
+// A selected file replaces pasted text on the server, so that paste is not
+// the source being measured. trim() matches source_text = text.strip() in
+// backend/main.py, which runs before the length check.
+// @param text Pasted source from the teacher form.
+// @param file Upload that wins over pasted text when present.
+// @returns True when this paste would be rejected with HTTP 400.
+export function pastedSourceExceedsLimit(text: string, file: File | null): boolean {
+  if (file !== null) {
+    return false;
+  }
+  return text.trim().length > MAX_SOURCE_CHARS;
+}
+
+//*******************************************************************************
 // Convert typed teacher form state into a multipart FormData payload.
 // @param formState Current teacher inputs, text mode, and scaffold toggles.
 // @returns FormData ready for FastAPI's Form(...) and File(...) parameters.
@@ -69,7 +96,6 @@ function buildAdaptFormData(formState: AdaptationFormState): FormData {
 }
 
 //*******************************************************************************
-
 // AbortController rejects with a DOMException, including our own 75s deadline.
 // Match the name so that rejection is not treated as a dead connection
 // (TypeError) or shown with the browser's English "aborted" text.
@@ -85,7 +111,6 @@ function isAbortError(err: unknown): boolean {
 }
 
 //*******************************************************************************
-
 // Map a failed HTTP status to a sentence the teacher can act on.
 // 500 and 503 ignore the body. Other statuses may carry a Swedish `detail`
 // string (the empty-source 400). A list in `detail` is a validation dump and
@@ -118,9 +143,16 @@ async function readFailureMessage(response: Response): Promise<string> {
 // Send source text or an uploaded file to POST /api/adapt and return the worksheet.
 // @param formState Validated teacher configuration from the input form.
 // @returns Structured E-level worksheet matching AdaptationResponse.
-// @throws Error with a Swedish message when the deadline elapses, the service
-// is unreachable, or generation fails. HTTP 500/503 never include the raw body.
+// @throws Error with a Swedish message when the paste exceeds MAX_SOURCE_CHARS,
+// the deadline elapses, the service is unreachable, or generation fails.
+// HTTP 500/503 never include the raw body.
 export async function adaptText(formState: AdaptationFormState): Promise<AdaptationResponse> {
+  // Stop before fetch. backend/main.py would also reject this paste, but the
+  // round trip is wasted and a cold start can take most of a minute.
+  if (pastedSourceExceedsLimit(formState.text, formState.file)) {
+    throw new Error(SOURCE_TOO_LONG_MESSAGE);
+  }
+
   const body = buildAdaptFormData(formState);
   const controller = new AbortController();
   const timeoutId = setTimeout(() => {

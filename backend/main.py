@@ -3,8 +3,11 @@
 Keeps HTTP request handling thin by delegating file extraction to file_parser.py
 and pedagogical AI adaptation to adapter_service.py.
 Affects: frontend/src/App.tsx (silent GET /health warm-up),
-frontend/src/services/adaptApi.ts (POST /api/adapt), and
-backend/tests/test_health.py (GET /health).
+frontend/src/services/adaptApi.ts (POST /api/adapt and MAX_SOURCE_CHARS),
+frontend/src/components/InputForm.tsx (same 12,000-character cap),
+backend/tests/test_health.py (GET /health),
+backend/tests/test_source_limit.py (POST /api/adapt length guard), and
+backend/tests/test_file_extraction.py (table text and empty uploads).
 """
 
 import logging
@@ -77,6 +80,12 @@ def health_check() -> dict[str, str]:
     return {"status": "ok"}
 
 
+# Free-tier Gemini calls time out and exhaust the token budget on a long chapter.
+# 12_000 characters is the cap for pasted text and for text extracted from an
+# upload. The teacher form mirrors this constant.
+# Affects: frontend/src/services/adaptApi.ts and frontend/src/components/InputForm.tsx.
+MAX_SOURCE_CHARS = 12_000
+
 # --- API Endpoints ---
 @app.post("/api/adapt", response_model=AdaptationResponse)
 async def adapt_text(
@@ -107,18 +116,42 @@ async def adapt_text(
 
     Returns:
         A validated AdaptationResponse JSON payload.
+
+    Raises:
+        HTTPException: 400 when the form has no source, when an uploaded file
+            has no readable text, or when the source is longer than
+            MAX_SOURCE_CHARS. The length check runs before generate_adaptation
+            so Gemini is never called.
     """
     source_text = text.strip()
+    # A named upload is not the same as an empty form. A scanned PDF can
+    # extract to "" even though the teacher did attach a file.
+    # Affects: backend/tests/test_file_extraction.py.
+    has_uploaded_file = file is not None and bool(file.filename)
 
     # Uploaded files take priority over pasted text and are read strictly in RAM.
-    if file is not None and file.filename:
+    if has_uploaded_file and file is not None:
         raw_bytes = await file.read()
         source_text = extract_text_from_upload(file, raw_bytes).strip()
+
+    if not source_text and has_uploaded_file is True:
+        raise HTTPException(
+            status_code=400,
+            detail="Det gick inte att hitta någon läsbar text i filen. Om det är en skannad PDF eller ett dokument med bilder, prova att klistra in texten direkt i rutan i stället.",
+        )
 
     if not source_text:
         raise HTTPException(
             status_code=400,
             detail="Klistra in en text eller ladda upp en fil (.txt, .pdf, .docx) först.",
+        )
+
+    # Count characters after strip() and after file extraction, so a long .pdf,
+    # .docx, .txt, or paste all hit the same guard. Affects: adaptApi.ts.
+    if len(source_text) > MAX_SOURCE_CHARS:
+        raise HTTPException(
+            status_code=400,
+            detail="Texten är för lång (max 12 000 tecken). Korta ner den eller ladda upp ett kortare avsnitt.",
         )
 
     try:

@@ -39,3 +39,4 @@
 ## API Contract (`POST /api/adapt`)
 - **Request (`multipart/form-data`):** `text`, `file` (optional), `grade`, `subject`, `text_language`, `support_language`, `text_mode`, `include_glossary`, `include_questions`, `include_sentence_starters`.
 - **Response (`200 OK`, `application/json`):** Validated `AdaptationResponse` with optional fields populated based on the teacher's selections.
+- **Input constraint:** Source text is capped at 12,000 characters (`MAX_SOURCE_CHARS = 12_000`) to protect free-tier latency and token limits. The cap applies to pasted text and to text extracted from `.txt`, `.pdf`, or `.docx`. A longer source is rejected with HTTP 400 (`Texten är för lång (max 12 000 tecken). Korta ner den eller ladda upp ett kortare avsnitt.`) before any model call. Exactly 12,000 characters is accepted.

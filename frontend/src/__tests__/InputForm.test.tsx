@@ -1,4 +1,4 @@
-// Behavioral tests for the teacher form (US1/US5).
+// Behavioral tests for the teacher form (US1/US5) and the 12,000-character cap.
 // InputForm is controlled, so this harness applies onChange / onClearText /
 // onClearFile the same way App.tsx does. The assertions watch the screen:
 // a callback-only check would pass even if the textarea kept the old passage.
@@ -8,6 +8,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { MAX_SOURCE_CHARS, SOURCE_TOO_LONG_MESSAGE } from "../services/adaptApi";
 import type { AdaptationFormState } from "../types/textbro";
 import { InputForm } from "../components/InputForm";
 
@@ -188,5 +189,55 @@ describe("InputForm", () => {
 
     await uploadSourceFile(user, "kapitel.docx");
     expect(screen.getByText(FILE_WINS_NOTICE)).toBeInTheDocument();
+  });
+
+  it("blocks a paste longer than 12 000 characters", async () => {
+    const { user, onSubmit } = renderInputForm({
+      text: "a".repeat(MAX_SOURCE_CHARS + 1),
+    });
+    const submit = screen.getByRole("button", { name: "Anpassa" });
+    const form = submit.closest("form");
+    if (form === null) {
+      throw new Error("Anpassa is not inside a form");
+    }
+
+    expect(screen.getByText("12 001 / 12 000 tecken")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(SOURCE_TOO_LONG_MESSAGE);
+    expect(submit).toBeDisabled();
+    fireEvent.submit(form);
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Rensa text" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByText("12 001 / 12 000 tecken")).not.toBeInTheDocument();
+    expect(submit).toBeDisabled();
+  });
+
+  it("submits a paste of exactly 12 000 characters", async () => {
+    const { user, onSubmit } = renderInputForm({
+      text: "a".repeat(MAX_SOURCE_CHARS),
+    });
+
+    expect(screen.getByText("12 000 / 12 000 tecken")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    const submit = screen.getByRole("button", { name: "Anpassa" });
+    expect(submit).toBeEnabled();
+    await user.click(submit);
+    expect(onSubmit).toHaveBeenCalledOnce();
+  });
+
+  it("still submits when a file replaces an oversized paste", async () => {
+    const { user, onSubmit } = renderInputForm({
+      text: "a".repeat(MAX_SOURCE_CHARS + 1),
+    });
+
+    await uploadSourceFile(user, "kort.txt");
+
+    expect(screen.queryByText(SOURCE_TOO_LONG_MESSAGE)).not.toBeInTheDocument();
+    expect(screen.getByText(FILE_WINS_NOTICE)).toBeInTheDocument();
+    const submit = screen.getByRole("button", { name: "Anpassa" });
+    expect(submit).toBeEnabled();
+    await user.click(submit);
+    expect(onSubmit).toHaveBeenCalledOnce();
   });
 });

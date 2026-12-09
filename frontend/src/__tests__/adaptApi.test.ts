@@ -1,4 +1,4 @@
-// Behavioral tests for adaptText() failure copy.
+// Behavioral tests for adaptText() failure copy and the 12,000-character guard.
 // fetch is mocked so a 500/503 body, a dead connection, and the 75s abort can
 // be forced without Gemini. The teacher must see a fixed Swedish sentence.
 // Raw proxy or traceback text in the body must not be part of that sentence.
@@ -7,7 +7,13 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AdaptationFormState } from "../types/textbro";
-import { ADAPT_REQUEST_TIMEOUT_MS, API_BASE_URL, adaptText } from "../services/adaptApi";
+import {
+  ADAPT_REQUEST_TIMEOUT_MS,
+  API_BASE_URL,
+  MAX_SOURCE_CHARS,
+  SOURCE_TOO_LONG_MESSAGE,
+  adaptText,
+} from "../services/adaptApi";
 
 // --- Expected copy ---
 
@@ -85,10 +91,11 @@ function expectTeacherMessage(err: unknown, message: string, leaked: readonly st
 //*******************************************************************************
 
 // Await a rejection. Used for HTTP and network failures, which settle without timers.
+// @param form Teacher input. Defaults to a short passage that is allowed through.
 // @returns The thrown value when it is an Error.
-async function rejectedError(): Promise<unknown> {
+async function rejectedError(form: AdaptationFormState = teacherForm()): Promise<unknown> {
   try {
-    await adaptText(teacherForm());
+    await adaptText(form);
   } catch (err: unknown) {
     return err;
   }
@@ -172,5 +179,50 @@ describe("adaptText errors", () => {
     await vi.advanceTimersByTimeAsync(ADAPT_REQUEST_TIMEOUT_MS);
 
     expectTeacherMessage(await captured, TIMED_OUT, ["aborted", "AbortError"]);
+  });
+
+  it("does not call fetch when pasted text exceeds 12 000 characters", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const form = teacherForm();
+    form.text = "ä".repeat(MAX_SOURCE_CHARS + 1);
+
+    expectTeacherMessage(await rejectedError(form), SOURCE_TOO_LONG_MESSAGE, []);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("posts an upload when the unused paste is over the limit", async () => {
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      if (String(input) !== `${API_BASE_URL}/api/adapt`) {
+        return Promise.reject(new Error(`unexpected url ${String(input)}`));
+      }
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            adapted_title: "Titel",
+            adapted_text: "Kort.",
+            chunks: [],
+            glossary: [],
+            questions: [],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const form = teacherForm();
+    form.text = "ä".repeat(MAX_SOURCE_CHARS + 1);
+    form.file = new File(["kort"], "kort.txt", { type: "text/plain" });
+
+    await expect(adaptText(form)).resolves.toMatchObject({ adapted_title: "Titel" });
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("shows the server sentence when an upload is over the character limit", async () => {
+    installFailedResponse(400, SOURCE_TOO_LONG_MESSAGE);
+    const form = teacherForm();
+    form.file = new File(["x"], "lang.txt", { type: "text/plain" });
+
+    expectTeacherMessage(await rejectedError(form), SOURCE_TOO_LONG_MESSAGE, []);
   });
 });

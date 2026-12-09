@@ -46,4 +46,6 @@
   - *Verify*: Edited colors, fonts, and text print cleanly on A4 paper (`Ctrl + P`) with zero toolbar or container borders even if printed while edit mode is open; the reading box frame is identical before editing, while editing, after `"Klar"`, and in the PDF.
 - [x] **T015** Implement `US5` input and file reset controls (`"Rensa"` button in `.form-actions`, `"Ta bort fil"` button when a file is attached, and `fileInputRef` native input reset) in `frontend/src/components/InputForm.tsx` and `frontend/src/App.tsx`.
   - *Verify*: Pasting text and selecting a `.pdf`/`.docx` file, then clicking `"Ta bort fil"` or `"Rensa"`, clears the native file picker and textarea without reloading the page while keeping grade/subject/language settings intact.
+- [ ] **T016** Add a 12,000-character source-text limit guard (`MAX_SOURCE_CHARS = 12_000`) across `backend/main.py`, the teacher form, and tests, so oversized pasted text and extracted `.txt`, `.pdf`, and `.docx` files never call Gemini.
+  - *Verify*: A source longer than 12,000 characters returns HTTP 400 with `Texten är för lång (max 12 000 tecken). Korta ner den eller ladda upp ett kortare avsnitt.` and `generate_adaptation` is not called. Exactly 12,000 characters is still accepted. The form shows the same Swedish warning and does not submit an oversized paste.
 

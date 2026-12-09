@@ -7,6 +7,9 @@
 - **Backend (`backend/`)**: Stateless FastAPI service (`main.py`) parsing `.txt`, `.pdf`, and `.docx` in RAM (`file_parser.py`) and calling Gemini structured output (`adapter_service.py`) to return `AdaptationResponse` (`schemas.py`).
 - **Frontend (`frontend/src/`)**: Single-page React + TypeScript app using native `fetch`/`FormData` (`services/adaptApi.ts`) and plain CSS with `@media print` (`index.css`).
 
+## Input constraint
+Source text is capped at 12,000 characters (`MAX_SOURCE_CHARS = 12_000` in `backend/main.py`) to protect free-tier latency and token limits. After pasted text or extracted `.txt` / `.pdf` / `.docx` text is resolved and stripped, `adapt_text` returns HTTP 400 and does not call `generate_adaptation` when the length is greater than 12,000. The teacher form (`InputForm.tsx`, `adaptApi.ts`) uses the same cap so an oversized paste is blocked before the request. An uploaded file still replaces pasted text and is measured only after in-memory extraction.
+
 ## Frontend Module & Contract Design
 
 1. **`src/types/textbro.ts`** (Data Contracts)

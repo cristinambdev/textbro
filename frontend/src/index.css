@@ -134,6 +134,11 @@ a {
 }
 
 .app-error {
+  /* The 62ch cap above is for the status line. This sentence is the length
+     warning (and the other API errors). It should run the same width as the
+     form card instead of wrapping in a narrow column. */
+  width: 100%;
+  max-width: none;
   margin: 1rem 0 0;
   padding-left: 0.75rem;
   border-left: 3px solid var(--brand-coral);
@@ -317,13 +322,26 @@ a {
   line-height: 1.5;
 }
 
-/* "Rensa text" sits on the right and is rendered only while the textarea
-   holds text. The field name stays on the textarea via aria-label. */
+/* The character count sits on the left and "Rensa text" on the right. The row
+   is rendered only while the textarea holds text. The field name stays on the
+   textarea via aria-label. The count uses the same 12,000 cap as the API. */
 .source-text-header {
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  justify-content: space-between;
   align-items: center;
   gap: 0.75rem;
+}
+
+/* Tabular figures keep the counter from shifting as the teacher types.
+   Coral is reserved for the over-cap state, matching .form-hint-warning. */
+.source-char-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.source-char-count-over {
+  color: var(--danger);
+  font-weight: 700;
 }
 
 /* Picker button and filename chip share a row and wrap on narrow cards. */
@@ -457,6 +475,7 @@ a {
 .form-hint-warning {
   display: flex;
   align-items: center;
+  width: 100%;
   padding: 0.55rem 0.9rem;
   border: 1px solid #fde8e2;
   border-radius: 8px;
@@ -465,6 +484,16 @@ a {
   font-size: 1rem;
   font-weight: 600;
   line-height: 1.2;
+}
+
+/* .form-hint-warning is a flex row, so its text sizes to the words and stops
+   short of the textarea. This span grows to the bar's inner width and the
+   sentence is spread to both edges. */
+#source-text-limit span {
+  flex: 1;
+  min-width: 0;
+  text-align: justify;
+  text-align-last: justify;
 }
 
 .mode-options {

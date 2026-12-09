@@ -9,10 +9,16 @@
 // when App drops the file, including after the sample-text button.
 // Affects: frontend/src/App.tsx (owns formState/onChange/onSubmit/onClearText/
 // onClearFile), frontend/src/types/textbro.ts (AdaptationFormState, TextMode),
-// backend/main.py (Form field names and defaults), and frontend/src/index.css
-// (.clear-btn, .source-text-header, .file-row, .no-print).
+// frontend/src/services/adaptApi.ts (MAX_SOURCE_CHARS, same cap as the API),
+// backend/main.py (Form field names, defaults, and the 12,000-character guard),
+// and frontend/src/index.css (.clear-btn, .source-text-header, .file-row, .no-print).
 
 import { useEffect, useRef, type ChangeEvent, type SubmitEvent } from "react";
+import {
+  MAX_SOURCE_CHARS,
+  SOURCE_TOO_LONG_MESSAGE,
+  pastedSourceExceedsLimit,
+} from "../services/adaptApi";
 import type { AdaptationFormState, TextMode } from "../types/textbro";
 
 // --- Props ---
@@ -89,6 +95,17 @@ function getSelectedFile(event: ChangeEvent<HTMLInputElement>): File | null {
 }
 
 //*******************************************************************************
+// Show the length the API will measure, grouped as in the Swedish limit sentence.
+// The caller passes text.trim().length so the counter matches backend/main.py.
+// @param count Character length after trim.
+// @returns A label such as "12 001 / 12 000 tecken".
+function formatSourceCharCount(count: number): string {
+  const group = (value: number): string =>
+    String(value).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  return `${group(count)} / ${group(MAX_SOURCE_CHARS)} tecken`;
+}
+
+//*******************************************************************************
 // --- Main Component ---
 
 // Collect teacher choices and hand them to App.tsx without owning the request.
@@ -111,6 +128,10 @@ export function InputForm({
   // The backend rejects empty requests, so the button stays disabled until the
   // teacher has pasted text or picked a file. This mirrors backend/main.py.
   const hasSourceText = formState.text.trim().length > 0 || formState.file !== null;
+  // trim() matches source_text = text.strip() before the length check. A file
+  // replaces the paste, so a long unused paste does not block Anpassa.
+  const sourceCharCount = formState.text.trim().length;
+  const pasteExceedsLimit = pastedSourceExceedsLimit(formState.text, formState.file);
   // Setting file to null does not clear a native file input, so the same path
   // could not be chosen again. App.tsx owns the null; this ref only resets the DOM.
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -124,13 +145,13 @@ export function InputForm({
   }, [formState.file]);
 
   // Submit the configuration to the parent without a browser page reload.
-  // The button is already disabled in these cases. The same check here stops
-  // a submit event, which can still be dispatched while that control is
-  // disabled, from calling the API with an empty source.
+  // The button is already disabled for an empty source and for a paste over
+  // MAX_SOURCE_CHARS. A submit event can still fire while that control is
+  // disabled, so the same check keeps the API call from starting.
   // @param event Native form submit event.
   function handleSubmit(event: SubmitEvent<HTMLFormElement>): void {
     event.preventDefault();
-    if (isLoading || !hasSourceText) {
+    if (isLoading || !hasSourceText || pasteExceedsLimit) {
       return;
     }
     onSubmit();
@@ -154,6 +175,14 @@ export function InputForm({
             The field name stays on the textarea via aria-label. */}
         {formState.text.length > 0 && (
           <div className="source-text-header">
+            <p
+              className={`form-hint source-char-count${
+                pasteExceedsLimit ? " source-char-count-over" : ""
+              }`}
+              aria-live="polite"
+            >
+              {formatSourceCharCount(sourceCharCount)}
+            </p>
             <button
               type="button"
               className="clear-btn"
@@ -168,12 +197,19 @@ export function InputForm({
           id="source-text"
           className="text-input source-text"
           aria-label="Källtext"
+          aria-invalid={pasteExceedsLimit}
+          aria-describedby={pasteExceedsLimit ? "source-text-limit" : undefined}
           value={formState.text}
           rows={10}
           placeholder="Klistra in texten som ska anpassas här …"
           disabled={isLoading}
           onChange={(event) => onChange({ text: event.target.value })}
         />
+        {pasteExceedsLimit && (
+          <p id="source-text-limit" className="form-hint form-hint-warning" role="alert">
+            <span>{SOURCE_TOO_LONG_MESSAGE}</span>
+          </p>
+        )}
 
         {/* Not a label: #source-file already has the "Välj fil" label, and a
             second label would give the control two accessible names. */}
@@ -211,7 +247,7 @@ export function InputForm({
           )}
         </div>
         <p className="form-hint">
-          Tillåtna format: .txt, .pdf och .docx. Filen sparas inte. Den används bara för att skapa elevbladet.
+          Tillåtna format: .txt, .pdf och .docx. Högst 12 000 tecken. Filen sparas inte. Den används bara för att skapa elevbladet.
         </p>
 
         {/* Backend gives an uploaded file priority over pasted text; say so to
@@ -411,7 +447,7 @@ export function InputForm({
         <button
           type="submit"
           className="primary-btn submit-btn"
-          disabled={isLoading || !hasSourceText}
+          disabled={isLoading || !hasSourceText || pasteExceedsLimit}
           aria-busy={isLoading}
         >
           {isLoading ? "Anpassar texten …" : "Anpassa"}

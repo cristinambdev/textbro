@@ -10,10 +10,15 @@ import { App } from "../App";
 import { adaptText } from "../services/adaptApi";
 import type { AdaptationResponse } from "../types/textbro";
 
-vi.mock("../services/adaptApi", () => ({
-  API_BASE_URL: "http://127.0.0.1:8000",
-  adaptText: vi.fn(),
-}));
+// Keep the real cap helpers. InputForm reads MAX_SOURCE_CHARS from this module
+// while the test only needs to stub the network call.
+vi.mock("../services/adaptApi", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../services/adaptApi")>();
+  return {
+    ...actual,
+    adaptText: vi.fn(),
+  };
+});
 
 // --- Fixtures ---
 
