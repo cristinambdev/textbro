@@ -2,8 +2,9 @@
 // Uses native browser fetch() and FormData so text inputs and binary file
 // uploads (.txt, .pdf, .docx) share a single multipart request without extra
 // HTTP client dependencies.
-// Affects: frontend/src/App.tsx (adaptText caller and the silent GET /health
-// warm-up, which reuses API_BASE_URL) and backend/main.py (POST /api/adapt).
+// Affects: frontend/src/App.tsx (adaptText caller, toSwedishErrorMessage, and
+// the silent GET /health warm-up, which reuses API_BASE_URL),
+// backend/main.py (POST /api/adapt), and frontend/src/__tests__/adaptApi.test.ts.
 
 import type { AdaptationFormState, AdaptationResponse } from "../types/textbro";
 
@@ -16,8 +17,26 @@ export const API_BASE_URL = "http://127.0.0.1:8000";
 
 // Free-tier hosts sleep the API process. 75s covers that cold start plus Gemini
 // generation; a shorter wait aborts a request that would still have succeeded.
-// Affects: frontend/src/App.tsx (AbortError copy in toSwedishErrorMessage).
-const ADAPT_REQUEST_TIMEOUT_MS = 75000;
+// Affects: frontend/src/App.tsx (timeout copy in toSwedishErrorMessage) and
+// frontend/src/__tests__/adaptApi.test.ts (advances this budget).
+export const ADAPT_REQUEST_TIMEOUT_MS = 75000;
+
+// Sentences the teacher may see. 500/503 never echo the response body: a proxy
+// or the model client can put a traceback in `detail`. These match
+// adapter_service.py for those statuses, and App.tsx for a dead connection or
+// the deadline above, so the wording does not depend on which layer noticed.
+// Affects: frontend/src/App.tsx (toSwedishErrorMessage) and
+// frontend/src/__tests__/adaptApi.test.ts.
+const TEACHER_WORKSHEET_FAILED =
+  "Det gick inte att skapa elevbladet just nu. Försök igen om en stund.";
+const TEACHER_SERVICE_OVERLOADED =
+  "Tjänsten är tillfälligt överbelastad. Vänta en stund och försök igen.";
+const TEACHER_NETWORK_FAILED =
+  "Det gick inte att nå tjänsten just nu. Kontrollera din internetanslutning eller försök igen om en stund.";
+const TEACHER_TIMEOUT =
+  "Det tog för lång tid att skapa elevbladet. Försök igen om en stund.";
+const TEACHER_GENERIC_FAILURE =
+  "Något gick fel när elevbladet skulle skapas. Försök igen.";
 
 // --- Helpers ---
 
@@ -50,14 +69,57 @@ function buildAdaptFormData(formState: AdaptationFormState): FormData {
 }
 
 //*******************************************************************************
+
+// AbortController rejects with a DOMException, including our own 75s deadline.
+// Match the name so that rejection is not treated as a dead connection
+// (TypeError) or shown with the browser's English "aborted" text.
+// @param err Value rejected by fetch or thrown while reading the response.
+// @returns True when the failure is an abort.
+function isAbortError(err: unknown): boolean {
+  return (
+    typeof err === "object" &&
+    err !== null &&
+    "name" in err &&
+    err.name === "AbortError"
+  );
+}
+
+//*******************************************************************************
+
+// Map a failed HTTP status to a sentence the teacher can act on.
+// 500 and 503 ignore the body. Other statuses may carry a Swedish `detail`
+// string (the empty-source 400). A list in `detail` is a validation dump and
+// stays hidden. Affects: backend/main.py status codes.
+// @param response Failed fetch response from POST /api/adapt.
+// @returns Swedish error message safe to show in the teacher UI.
+async function readFailureMessage(response: Response): Promise<string> {
+  if (response.status === 503) {
+    return TEACHER_SERVICE_OVERLOADED;
+  }
+  if (response.status === 500) {
+    return TEACHER_WORKSHEET_FAILED;
+  }
+
+  try {
+    const errorData = (await response.json()) as { detail?: unknown };
+    if (typeof errorData.detail === "string" && errorData.detail.trim().length > 0) {
+      return errorData.detail;
+    }
+  } catch {
+    // Non-JSON bodies stay on the generic teacher message.
+  }
+
+  return TEACHER_GENERIC_FAILURE;
+}
+
+//*******************************************************************************
 // --- API Calls ---
 
 // Send source text or an uploaded file to POST /api/adapt and return the worksheet.
 // @param formState Validated teacher configuration from the input form.
 // @returns Structured E-level worksheet matching AdaptationResponse.
-// @throws DOMException named AbortError when the 75s budget elapses, Error with a
-// Swedish message if validation or AI generation fails, or TypeError if the
-// backend cannot be reached at all.
+// @throws Error with a Swedish message when the deadline elapses, the service
+// is unreachable, or generation fails. HTTP 500/503 never include the raw body.
 export async function adaptText(formState: AdaptationFormState): Promise<AdaptationResponse> {
   const body = buildAdaptFormData(formState);
   const controller = new AbortController();
@@ -74,21 +136,20 @@ export async function adaptText(formState: AdaptationFormState): Promise<Adaptat
     });
 
     if (!response.ok) {
-      // FastAPI validation errors put a list in `detail`. Only a plain string
-      // is safe to show; a list would put field names in front of the teacher.
-      let errorMessage = "Något gick fel när elevbladet skulle skapas. Försök igen.";
-      try {
-        const errorData = (await response.json()) as { detail?: unknown };
-        if (typeof errorData.detail === "string" && errorData.detail.trim().length > 0) {
-          errorMessage = errorData.detail;
-        }
-      } catch {
-        // Keep the teacher-facing message when the body is not JSON.
-      }
-      throw new Error(errorMessage);
+      throw new Error(await readFailureMessage(response));
     }
 
     return (await response.json()) as AdaptationResponse;
+  } catch (err) {
+    // Translate transport failures before they reach App. HTTP Errors thrown
+    // above are already Swedish and fall through the last branch.
+    if (isAbortError(err)) {
+      throw new Error(TEACHER_TIMEOUT);
+    }
+    if (err instanceof TypeError) {
+      throw new Error(TEACHER_NETWORK_FAILED);
+    }
+    throw err;
   } finally {
     clearTimeout(timeoutId);
   }

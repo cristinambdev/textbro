@@ -65,11 +65,13 @@ const HEALTH_WARMUP_TIMEOUT_MS = 60000;
 
 // Turn a failed adaptText() call into a Swedish message for the teacher.
 // @param err Value caught from adaptText() or a network failure.
-// @returns A Swedish sentence. HTTP errors already carry a Swedish detail from the API.
+// @returns A Swedish sentence. adaptText() already replaces raw 500/503 bodies,
+// network errors, and timeouts; this still covers an abort that arrives untranslated.
 function toSwedishErrorMessage(err: unknown): string {
-  // adaptApi.ts aborts via AbortController after 75s. That rejection is a
-  // DOMException, so it must be matched on name before the TypeError branch
-  // (immediate connection failure) and before Error.message (English abort text).
+  // A deadline abort is a DOMException. Match the name before the TypeError
+  // branch (immediate connection failure) and before Error.message, whose
+  // browser text is the English word "aborted". adaptApi.ts normally translates
+  // this first; the branch stays so the banner cannot regress to English.
   if (
     typeof err === "object" &&
     err !== null &&

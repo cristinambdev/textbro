@@ -306,17 +306,23 @@ a {
   font: inherit;
 }
 
+.text-input:disabled,
+.select-input:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 .source-text {
   min-height: 12rem;
   resize: vertical;
   line-height: 1.5;
 }
 
-/* The Källtext label stays on the left. "Rensa text" uses the right side
-   only while there is text to clear, so the name of the field is always visible. */
+/* "Rensa text" sits on the right and is rendered only while the textarea
+   holds text. The field name stays on the textarea via aria-label. */
 .source-text-header {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
   gap: 0.75rem;
 }
@@ -354,6 +360,18 @@ a {
 .file-picker-btn:has(.file-input:focus-visible) {
   outline: 2px solid var(--link);
   outline-offset: 2px;
+}
+
+/* The native input is clipped, so the visible button has to mirror its
+   disabled state or "Välj fil" still looks clickable during a request. */
+.file-picker-btn:has(.file-input:disabled) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.file-picker-btn:has(.file-input:disabled):hover {
+  background: var(--brand-navy);
+  border-color: var(--brand-navy);
 }
 
 /* Clipped rather than display:none so the label can still open the picker
@@ -470,6 +488,14 @@ a {
 .mode-option-active {
   border-color: var(--brand-navy);
   background: var(--tint);
+}
+
+/* The row is the click target. A disabled radio or checkbox would otherwise
+   keep the pointer cursor from .mode-option / .toggle-option. */
+.mode-option:has(input:disabled),
+.toggle-option:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 /* Each mode borrows one dot from the logo, so the three choices read as a set:

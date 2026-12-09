@@ -1,14 +1,18 @@
 // Teacher configuration form for Trisco's E-level worksheet generator.
 
 // Renders the source input (pasted text or in-memory file upload) together with
-// grade, subject, language, text mode, and scaffold options (US1/US2). The
+// grade, subject, language, text mode, and scaffold options (US1/US2/US5). The
 // component is fully controlled: App.tsx owns the AdaptationFormState and
 // receives partial field updates through onChange, so no form library is used.
-// Affects: frontend/src/App.tsx (owns formState/onChange/onSubmit),
-// frontend/src/types/textbro.ts (AdaptationFormState, TextMode), backend/main.py
-// (Form field names and defaults), and frontend/src/index.css (.no-print styles).
+// "Rensa text" and "Ta bort fil" call the parent so grade, subject, language,
+// mode, and scaffolds stay put. The file input ref empties the native picker
+// when App drops the file, including after the sample-text button.
+// Affects: frontend/src/App.tsx (owns formState/onChange/onSubmit/onClearText/
+// onClearFile), frontend/src/types/textbro.ts (AdaptationFormState, TextMode),
+// backend/main.py (Form field names and defaults), and frontend/src/index.css
+// (.clear-btn, .source-text-header, .file-row, .no-print).
 
-import type { ChangeEvent, SubmitEvent } from "react";
+import { useEffect, useRef, type ChangeEvent, type SubmitEvent } from "react";
 import type { AdaptationFormState, TextMode } from "../types/textbro";
 
 // --- Props ---
@@ -20,6 +24,10 @@ interface InputFormProps {
   readonly isLoading: boolean;
   // Apply a partial change to the shared form state.
   readonly onChange: (updated: Partial<AdaptationFormState>) => void;
+  // Wipe pasted text only. The upload and class settings stay (US5).
+  readonly onClearText: () => void;
+  // Remove only the upload. Pasted text and class settings stay (US5).
+  readonly onClearFile: () => void;
   // Trigger the adaptation request from the parent.
   readonly onSubmit: () => void;
 }
@@ -88,17 +96,43 @@ function getSelectedFile(event: ChangeEvent<HTMLInputElement>): File | null {
 // @param formState Current teacher configuration, owned by App.tsx.
 // @param isLoading True while adaptText() is in flight.
 // @param onChange Apply a partial change to the shared form state.
+// @param onClearText Wipe pasted text only. The upload and class settings stay.
+// @param onClearFile Remove only the upload. Pasted text and class settings stay.
 // @param onSubmit Trigger the adaptation request from the parent.
 // @returns The controlled configuration form.
-export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFormProps) {
+export function InputForm({
+  formState,
+  isLoading,
+  onChange,
+  onClearText,
+  onClearFile,
+  onSubmit,
+}: InputFormProps) {
   // The backend rejects empty requests, so the button stays disabled until the
   // teacher has pasted text or picked a file. This mirrors backend/main.py.
   const hasSourceText = formState.text.trim().length > 0 || formState.file !== null;
+  // Setting file to null does not clear a native file input, so the same path
+  // could not be chosen again. App.tsx owns the null; this ref only resets the DOM.
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Empty the native picker whenever the parent drops the file. Covers
+  // "Ta bort fil" and the sample-text handler, which also sets file to null.
+  useEffect(() => {
+    if (formState.file === null && fileInputRef.current !== null) {
+      fileInputRef.current.value = "";
+    }
+  }, [formState.file]);
 
   // Submit the configuration to the parent without a browser page reload.
+  // The button is already disabled in these cases. The same check here stops
+  // a submit event, which can still be dispatched while that control is
+  // disabled, from calling the API with an empty source.
   // @param event Native form submit event.
   function handleSubmit(event: SubmitEvent<HTMLFormElement>): void {
     event.preventDefault();
+    if (isLoading || !hasSourceText) {
+      return;
+    }
     onSubmit();
   }
 
@@ -116,8 +150,20 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
       {// --- Source Text & File (US1) ---
       }
       <section className="form-section">
-        {/* The visible "Källtext" label is gone to keep the card compact; the
-            aria-label preserves the accessible name for screen readers. */}
+        {/* Shown only while there is text to clear, so an empty card stays compact.
+            The field name stays on the textarea via aria-label. */}
+        {formState.text.length > 0 && (
+          <div className="source-text-header">
+            <button
+              type="button"
+              className="clear-btn"
+              onClick={onClearText}
+              disabled={isLoading}
+            >
+              Rensa text
+            </button>
+          </div>
+        )}
         <textarea
           id="source-text"
           className="text-input source-text"
@@ -125,29 +171,47 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
           value={formState.text}
           rows={10}
           placeholder="Klistra in texten som ska anpassas här …"
+          disabled={isLoading}
           onChange={(event) => onChange({ text: event.target.value })}
         />
 
-        <label className="form-label" htmlFor="source-file">
-          … eller ladda upp en fil
-        </label>
+        {/* Not a label: #source-file already has the "Välj fil" label, and a
+            second label would give the control two accessible names. */}
+        <span className="form-label">… eller ladda upp en fil</span>
         <div className="file-row">
-          <input
-            id="source-file"
-            className="file-input"
-            type="file"
-            accept={ACCEPTED_FILE_TYPES}
-            onChange={(event) => onChange({ file: getSelectedFile(event) })}
-          />
+          {/* .file-input is clipped in index.css; this label is the visible
+              "Välj fil" control and still opens the native picker. */}
+          <label className="file-picker-btn">
+            Välj fil
+            <input
+              ref={fileInputRef}
+              id="source-file"
+              className="file-input"
+              type="file"
+              accept={ACCEPTED_FILE_TYPES}
+              disabled={isLoading}
+              onChange={(event) => onChange({ file: getSelectedFile(event) })}
+            />
+          </label>
           {/* A native file input cannot colour just its filename, so the control's
-              own text is collapsed in CSS and the name is shown as a palette chip. */}
+              own text is collapsed in CSS and the name is shown as a palette chip.
+              "Ta bort fil" clears only the upload; pasted text stays. */}
           {formState.file && (
-            <span className="file-name-chip">{formState.file.name}</span>
+            <>
+              <span className="file-name-chip">{formState.file.name}</span>
+              <button
+                type="button"
+                className="clear-btn"
+                onClick={onClearFile}
+                disabled={isLoading}
+              >
+                Ta bort fil
+              </button>
+            </>
           )}
         </div>
         <p className="form-hint">
-          Tillåtna format: .txt, .pdf och .docx. Filen bearbetas i minnet och sparas
-          aldrig på disk.
+          Tillåtna format: .txt, .pdf och .docx. Filen sparas inte. Den används bara för att skapa elevbladet.
         </p>
 
         {/* Backend gives an uploaded file priority over pasted text; say so to
@@ -172,6 +236,7 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
               id="grade"
               className="select-input"
               value={formState.grade}
+              disabled={isLoading}
               onChange={(event) => onChange({ grade: event.target.value })}
             >
               {GRADE_OPTIONS.map((option) => (
@@ -190,6 +255,7 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
               id="subject"
               className="select-input"
               value={formState.subject}
+              disabled={isLoading}
               onChange={(event) => onChange({ subject: event.target.value })}
             >
               {SUBJECT_OPTIONS.map((option) => (
@@ -210,6 +276,7 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
               id="text-language"
               className="select-input"
               value={formState.text_language}
+              disabled={isLoading}
               onChange={(event) => onChange({ text_language: event.target.value })}
             >
               {TEXT_LANGUAGE_OPTIONS.map((option) => (
@@ -228,6 +295,7 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
               id="support-language"
               className="select-input"
               value={formState.support_language}
+              disabled={isLoading}
               onChange={(event) => onChange({ support_language: event.target.value })}
             >
               {SUPPORT_LANGUAGE_OPTIONS.map((option) => (
@@ -263,6 +331,7 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
                   name="text_mode"
                   value={option.value}
                   checked={formState.text_mode === option.value}
+                  disabled={isLoading}
                   onChange={() => onChange({ text_mode: option.value })}
                 />
                 <span className="mode-text">
@@ -285,6 +354,7 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
               <input
                 type="checkbox"
                 checked={formState.include_glossary}
+                disabled={isLoading}
                 onChange={(event) => onChange({ include_glossary: event.target.checked })}
               />
               <span className="toggle-text">
@@ -296,10 +366,13 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
             </label>
 
             <label className="toggle-option">
+              {/* Chunked mode always places check-in questions after each section,
+                  so this end-of-text toggle does not apply. */}
               <input
                 type="checkbox"
                 aria-label="Läsförståelsefrågor"
                 checked={formState.include_questions}
+                disabled={isLoading || formState.text_mode === "chunked"}
                 onChange={(event) => onChange({ include_questions: event.target.checked })}
               />
               <span className="toggle-text">
@@ -316,6 +389,7 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
                 type="checkbox"
                 aria-label="Meningsstartare"
                 checked={formState.include_sentence_starters}
+                disabled={isLoading}
                 onChange={(event) =>
                   onChange({ include_sentence_starters: event.target.checked })
                 }
