@@ -95,10 +95,9 @@ function labelPickerItems(picker: HTMLElement, labels: Readonly<Record<string, s
     trigger.dataset.label = selected.dataset.label;
   }
 }
-//*******************************************************************************
 
+//*******************************************************************************
 // Label the generated toolbar in Swedish and keep it off the printed page.
-//
 // @param host Element that contains Quill's toolbar and editor container.
 function decorateToolbar(host: HTMLElement): void {
   const toolbar = host.querySelector<HTMLElement>(".ql-toolbar");
@@ -130,8 +129,8 @@ function decorateToolbar(host: HTMLElement): void {
     }
   }
 }
-//*******************************************************************************
 
+//*******************************************************************************
 // --- Component ---
 
 // Mount a Quill editor seeded with HTML and stream semantic HTML back on change.
@@ -185,4 +184,5 @@ export function QuillEditor({ initialHtml, onChange, ariaLabel }: QuillEditorPro
 
   return <div ref={hostRef} className="sheet-editor" />;
 }
+
 //*******************************************************************************

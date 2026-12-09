@@ -38,17 +38,19 @@ app = FastAPI(
 # Allow the local Vite + React dev server to call this API during development.
 # allow_methods "*" includes GET, so the page-load warm-up can reach /health
 # from those origins. Affects: frontend/src/App.tsx.
+default_origins = "http://localhost:5173,http://127.0.0.1:5173"
+allowed_origins = [
+    origin.strip()
+    for origin in os.environ.get("CORS_ORIGINS", default_origins).split(",")
+    if origin.strip()
+]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
-    allow_headers=["*"],
+    allow_headers=allowed_headers,
 )
-
 
 # --- Health Check ---
 # /health is the silent warm-up target. /api/health stays so the existing
@@ -122,9 +124,20 @@ async def adapt_text(
             include_sentence_starters=include_sentence_starters,
         )
     except ValueError as err:
-        raise HTTPException(status_code=500, detail=str(err)) from err
+        message = str(err)
+        if "GEMINI_API_KEY" in message:
+            logger.error("Configuration error during adaptation: %s", message)
+            raise HTTPException(
+                status_code=500,
+                detail="Tjänsten är inte korrekt inställd just nu. Försök igen senare.",
+            ) from err
+        raise HTTPException(
+            status_code=503,
+            detail="Tjänsten är tillfälligt överbelastad. Vänta en stund och försök igen.",
+        ) from err
     except Exception as err:
+        logger.exception("Unexpected error during worksheet generation")
         raise HTTPException(
             status_code=502,
-            detail=f"Kunde inte generera anpassningen från AI-tjänsten: {err}",
+            detail="Det gick inte att skapa elevbladet just nu. Försök igen om en stund.",
         ) from err

@@ -107,22 +107,29 @@ a {
 }
 
 /* Logo and wordmark travel together, so the header keeps them as one flex item
-   and the sample-text button stays pinned to the opposite edge. */
+   and the sample-text button stays pinned to the opposite edge. Gap is only the
+   space after the book edge; the PNG's own inset is pulled in on .app-logo. */
 .app-brand {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.2rem;
   min-width: 0;
 }
 
-/* The PNG has wide transparent margins around the mark (roughly 54% of its
-   width), so the rendered box is larger than the visible book-and-dots: 72px
-   leaves a ~40px mark beside the 1.35rem wordmark. Height follows the 3:2 frame. */
+/* textbro_logo.png is 1536×1024 with the opaque mark inset at (71, 55, 1468, 922).
+   Negative margins equal that inset so the flex item is the book itself: the
+   wordmark sits against the mark, and align-items: center lines the mark up
+   with the title block instead of the taller transparent box (more padding
+   below the book than above it). */
 .app-logo {
+  --logo-w: 72px;
+  --logo-h: 48px;
   display: block;
   flex: none;
-  height: auto;
-  width: 72px;
+  width: var(--logo-w);
+  height: var(--logo-h);
+  margin: calc(var(--logo-h) * -55 / 1024) calc(var(--logo-w) * -68 / 1536)
+    calc(var(--logo-h) * -102 / 1024) calc(var(--logo-w) * -71 / 1536);
   object-fit: contain;
 }
 
@@ -813,9 +820,11 @@ a {
     padding: 1.25rem;
   }
 
-  /* A smaller mark leaves room for the tagline once the header stacks. */
+  /* A smaller mark leaves room for the tagline once the header stacks.
+     Height stays 3:2 so the same inset margins still crop the padding. */
   .app-logo {
-    width: 60px;
+    --logo-w: 60px;
+    --logo-h: 40px;
   }
 
   .form-row,
