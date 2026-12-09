@@ -5,13 +5,13 @@
 // try the app without preparing a file.
 // Affects: frontend/src/components/InputForm.tsx (formState/onChange/onSubmit),
 // frontend/src/components/WorksheetPreview.tsx (worksheet, subject, grade),
-// frontend/src/services/adaptApi.ts (adaptText), frontend/index.html (favicon),
+// frontend/src/services/adaptApi.ts (adaptText, API_BASE_URL), frontend/index.html (favicon),
 // frontend/public/textbro_logo.png (shared brand mark), and frontend/src/main.tsx.
 
 import { useEffect, useState } from "react";
 import { InputForm } from "./components/InputForm";
 import { WorksheetPreview } from "./components/WorksheetPreview";
-import { adaptText } from "./services/adaptApi";
+import { API_BASE_URL, adaptText } from "./services/adaptApi";
 import type { AdaptationFormState, AdaptationResponse } from "./types/textbro";
 
 // --- Sample Text ---
@@ -48,11 +48,16 @@ const INITIAL_FORM_STATE: AdaptationFormState = {
 // --- Loading status ---
 
 // Immediate status. The wake-up line replaces it only after a few seconds so a
-// warm request never flashes the cold-start explanation.
+// warm request never flashes the cold-start explanation. It names tjänsten and
+// elevbladet, which is what the teacher is waiting on.
 const ADAPTING_STATUS = "Anpassar text...";
 const SERVER_WAKING_STATUS =
-  "Servern startar upp efter vila – första anropet kan ta upp till 45 sekunder...";
+  "Tjänsten startar upp – det första elevbladet kan ta upp till 45 sekunder...";
 const SERVER_WAKING_NOTICE_MS = 6000;
+
+// Covers a cold container accepting the connection. The ping is fire-and-forget
+// and must stay independent of ADAPTING_STATUS / the error banner.
+const HEALTH_WARMUP_TIMEOUT_MS = 60000;
 
 // --- Helpers ---
 
@@ -69,12 +74,14 @@ function toSwedishErrorMessage(err: unknown): string {
     "name" in err &&
     err.name === "AbortError"
   ) {
-    return "Servern tog för lång tid att svara. Försök igen om en stund.";
+    // The teacher is waiting on an elevblad, so the message says that.
+    return "Det tog för lång tid att skapa elevbladet. Försök igen om en stund.";
   }
-  // fetch() rejects with TypeError when the backend cannot be reached. That
-  // message is English, so replace it before it reaches the teacher.
+  // fetch() rejects with TypeError when the request never connects. The browser
+  // message is English, so the teacher sees a Swedish line about tjänsten and
+  // their own connection.
   if (err instanceof TypeError) {
-    return "Kunde inte nå servern. Kontrollera att backend körs och försök igen.";
+    return "Det gick inte att nå tjänsten just nu. Kontrollera din internetanslutning eller försök igen om en stund.";
   }
   if (err instanceof Error && err.message.trim().length > 0) {
     return err.message;
@@ -111,6 +118,24 @@ export function App() {
       setLoadingStatus(ADAPTING_STATUS);
     };
   }, [isLoading]);
+
+  // Wake a sleeping free-tier container as soon as the teacher opens the page.
+  // Failures stay silent: this effect must not set isLoading or error, or a
+  // down backend would flash the banner before the teacher has submitted.
+  // Affects: backend/main.py (GET /health) and adaptApi.ts (API_BASE_URL).
+  useEffect(() => {
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => {
+      controller.abort();
+    }, HEALTH_WARMUP_TIMEOUT_MS);
+
+    fetch(`${API_BASE_URL}/health`, { signal: controller.signal }).catch(() => {});
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      controller.abort();
+    };
+  }, []);
 
   //*******************************************************************************
   // Load the Swedish sample into the controlled textarea and drop a previous

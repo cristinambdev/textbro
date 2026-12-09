@@ -2,7 +2,9 @@
 
 Keeps HTTP request handling thin by delegating file extraction to file_parser.py
 and pedagogical AI adaptation to adapter_service.py.
-Affects: frontend/src/ (API contract for POST /api/adapt and GET /api/health).
+Affects: frontend/src/App.tsx (silent GET /health warm-up),
+frontend/src/services/adaptApi.ts (POST /api/adapt), and
+backend/tests/test_health.py (GET /health).
 """
 
 import logging
@@ -34,6 +36,8 @@ app = FastAPI(
 )
 
 # Allow the local Vite + React dev server to call this API during development.
+# allow_methods "*" includes GET, so the page-load warm-up can reach /health
+# from those origins. Affects: frontend/src/App.tsx.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -47,9 +51,17 @@ app.add_middleware(
 
 
 # --- Health Check ---
+# /health is the silent warm-up target. /api/health stays so the existing
+# contract (specs T004) keeps returning the same payload. Neither path calls
+# Gemini or reads uploads.
+@app.get("/health")
 @app.get("/api/health")
 def health_check() -> dict[str, str]:
-    """Verify that the backend service is running."""
+    """Verify that the backend process is awake without calling an external API.
+
+    Returns:
+        A static status object. A normal return is HTTP 200.
+    """
     return {"status": "ok"}
 
 

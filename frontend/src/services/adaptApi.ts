@@ -1,14 +1,18 @@
 // HTTP client for communicating with Trisco's FastAPI backend.
-//
 // Uses native browser fetch() and FormData so text inputs and binary file
 // uploads (.txt, .pdf, .docx) share a single multipart request without extra
 // HTTP client dependencies.
-// Affects: frontend/src/App.tsx (caller) and backend/main.py (POST /api/adapt).
+// Affects: frontend/src/App.tsx (adaptText caller and the silent GET /health
+// warm-up, which reuses API_BASE_URL) and backend/main.py (POST /api/adapt).
 
 import type { AdaptationFormState, AdaptationResponse } from "../types/textbro";
 
 // --- Constants ---
-const API_BASE_URL = "http://127.0.0.1:8000";
+
+// Shared host for adapt calls and the page-load health ping. One constant so
+// a future base URL change cannot wake a different server than the one that
+// adapts text. Affects: frontend/src/App.tsx.
+export const API_BASE_URL = "http://127.0.0.1:8000";
 
 // Free-tier hosts sleep the API process. 75s covers that cold start plus Gemini
 // generation; a shorter wait aborts a request that would still have succeeded.

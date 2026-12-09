@@ -1,5 +1,5 @@
 // Teacher configuration form for Trisco's E-level worksheet generator.
-//
+
 // Renders the source input (pasted text or in-memory file upload) together with
 // grade, subject, language, text mode, and scaffold options (US1/US2). The
 // component is fully controlled: App.tsx owns the AdaptationFormState and
@@ -79,8 +79,8 @@ const ACCEPTED_FILE_TYPES = ".txt,.pdf,.docx";
 function getSelectedFile(event: ChangeEvent<HTMLInputElement>): File | null {
   return event.target.files?.[0] ?? null;
 }
-//*******************************************************************************
 
+//*******************************************************************************
 // --- Main Component ---
 
 // Collect teacher choices and hand them to App.tsx without owning the request.
@@ -101,8 +101,8 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
     event.preventDefault();
     onSubmit();
   }
-  //*******************************************************************************
 
+  //*******************************************************************************
   return (
     <form className="input-form no-print" onSubmit={handleSubmit}>
       <header className="form-header">
@@ -150,18 +150,18 @@ export function InputForm({ formState, isLoading, onChange, onSubmit }: InputFor
           aldrig på disk.
         </p>
 
-        {// Backend gives an uploaded file priority over pasted text; say so to
-        // avoid surprises when both are provided.
-        }
+        {/* Backend gives an uploaded file priority over pasted text; say so to
+        avoid surprises when both are provided. */}
+
         {formState.file && formState.text.trim().length > 0 && (
           <p className="form-hint form-hint-warning">
             Du har både klistrat in text och valt en fil – filen används.
           </p>
         )}
+        
       </section>
 
-      {// --- Target Group, Subject & Languages (US1) ---
-      }
+      {/* --- Target Group, Subject & Languages (US1) --- */}
       <section className="form-section">
         <div className="form-row">
           <div className="form-field">
