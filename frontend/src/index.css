@@ -312,13 +312,13 @@ a {
   line-height: 1.5;
 }
 
-/* "Rensa text" belongs to the textarea the way "Ta bort fil" belongs to the
-   filename. The row exists only while there is text, and the button sits in
-   the top-right so it does not sit in the writing area. */
+/* The Källtext label stays on the left. "Rensa text" uses the right side
+   only while there is text to clear, so the name of the field is always visible. */
 .source-text-header {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
   align-items: center;
+  gap: 0.75rem;
 }
 
 /* Picker button and filename chip share a row and wrap on narrow cards. */
