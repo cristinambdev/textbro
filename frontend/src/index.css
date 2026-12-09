@@ -108,8 +108,6 @@ a {
   color: var(--text-secondary);
 }
 
-/* Logo and wordmark travel together, so the header keeps them as one flex item
-   and the sample-text button stays pinned to the opposite edge. */
 .app-brand {
   display: flex;
   align-items: center;
@@ -120,8 +118,9 @@ a {
 .app-logo {
   display: block;
   flex: none;
-  width: 88px;
+  width: 76px;
   height: auto;
+  margin-right: -.5rem;
 }
 
 .app-status,
@@ -927,7 +926,7 @@ a {
 
   /* A smaller mark leaves room for the tagline once the header stacks. */
   .app-logo {
-    width: 88px;
+    width: 64px;
   }
 
   .form-row,
