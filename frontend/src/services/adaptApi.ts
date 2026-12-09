@@ -10,10 +10,14 @@ import type { AdaptationFormState, AdaptationResponse } from "../types/textbro";
 // --- Constants ---
 const API_BASE_URL = "http://127.0.0.1:8000";
 
+// Free-tier hosts sleep the API process. 75s covers that cold start plus Gemini
+// generation; a shorter wait aborts a request that would still have succeeded.
+// Affects: frontend/src/App.tsx (AbortError copy in toSwedishErrorMessage).
+const ADAPT_REQUEST_TIMEOUT_MS = 75000;
+
 // --- Helpers ---
 
 // Convert typed teacher form state into a multipart FormData payload.
-//
 // @param formState Current teacher inputs, text mode, and scaffold toggles.
 // @returns FormData ready for FastAPI's Form(...) and File(...) parameters.
 function buildAdaptFormData(formState: AdaptationFormState): FormData {
@@ -40,37 +44,48 @@ function buildAdaptFormData(formState: AdaptationFormState): FormData {
 
   return formData;
 }
-//*******************************************************************************
 
+//*******************************************************************************
 // --- API Calls ---
 
 // Send source text or an uploaded file to POST /api/adapt and return the worksheet.
-//
 // @param formState Validated teacher configuration from the input form.
 // @returns Structured E-level worksheet matching AdaptationResponse.
-// @throws Error with a Swedish message if validation or AI generation fails.
+// @throws DOMException named AbortError when the 75s budget elapses, Error with a
+// Swedish message if validation or AI generation fails, or TypeError if the
+// backend cannot be reached at all.
 export async function adaptText(formState: AdaptationFormState): Promise<AdaptationResponse> {
   const body = buildAdaptFormData(formState);
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => {
+    controller.abort();
+  }, ADAPT_REQUEST_TIMEOUT_MS);
 
-  // Omit manual Content-Type headers so the browser sets the multipart boundary automatically.
-  const response = await fetch(`${API_BASE_URL}/api/adapt`, {
-    method: "POST",
-    body,
-  });
+  try {
+    // Omit manual Content-Type headers so the browser sets the multipart boundary automatically.
+    const response = await fetch(`${API_BASE_URL}/api/adapt`, {
+      method: "POST",
+      body,
+      signal: controller.signal,
+    });
 
-  if (!response.ok) {
-    let errorMessage = "Något gick fel vid anpassningen av texten.";
-    try {
-      const errorData = (await response.json()) as { detail?: string };
-      if (errorData.detail) {
-        errorMessage = errorData.detail;
+    if (!response.ok) {
+      let errorMessage = "Något gick fel vid anpassningen av texten.";
+      try {
+        const errorData = (await response.json()) as { detail?: string };
+        if (errorData.detail) {
+          errorMessage = errorData.detail;
+        }
+      } catch {
+        // Keep default Swedish error message if the server response is not JSON.
       }
-    } catch {
-      // Keep default Swedish error message if the server response is not JSON.
+      throw new Error(errorMessage);
     }
-    throw new Error(errorMessage);
-  }
 
-  return (await response.json()) as AdaptationResponse;
+    return (await response.json()) as AdaptationResponse;
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }
+
 //*******************************************************************************

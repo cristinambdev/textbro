@@ -1,5 +1,4 @@
 // Root state for Trisco's E-level worksheet generator (US1–US3).
-//
 // Owns the teacher form, the latest worksheet, and the loading/error status so
 // InputForm stays controlled and WorksheetPreview renders only after adaptText()
 // succeeds. The sample button satisfies constitution.md Rule 3: a reviewer can
@@ -9,7 +8,7 @@
 // frontend/src/services/adaptApi.ts (adaptText), frontend/index.html (favicon),
 // frontend/public/textbro_logo.png (shared brand mark), and frontend/src/main.tsx.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { InputForm } from "./components/InputForm";
 import { WorksheetPreview } from "./components/WorksheetPreview";
 import { adaptText } from "./services/adaptApi";
@@ -46,13 +45,32 @@ const INITIAL_FORM_STATE: AdaptationFormState = {
   include_sentence_starters: true,
 };
 
+// --- Loading status ---
+
+// Immediate status. The wake-up line replaces it only after a few seconds so a
+// warm request never flashes the cold-start explanation.
+const ADAPTING_STATUS = "Anpassar text...";
+const SERVER_WAKING_STATUS =
+  "Servern startar upp efter vila – första anropet kan ta upp till 45 sekunder...";
+const SERVER_WAKING_NOTICE_MS = 6000;
+
 // --- Helpers ---
 
 // Turn a failed adaptText() call into a Swedish message for the teacher.
-//
 // @param err Value caught from adaptText() or a network failure.
 // @returns A Swedish sentence. HTTP errors already carry a Swedish detail from the API.
 function toSwedishErrorMessage(err: unknown): string {
+  // adaptApi.ts aborts via AbortController after 75s. That rejection is a
+  // DOMException, so it must be matched on name before the TypeError branch
+  // (immediate connection failure) and before Error.message (English abort text).
+  if (
+    typeof err === "object" &&
+    err !== null &&
+    "name" in err &&
+    err.name === "AbortError"
+  ) {
+    return "Servern tog för lång tid att svara. Försök igen om en stund.";
+  }
   // fetch() rejects with TypeError when the backend cannot be reached. That
   // message is English, so replace it before it reaches the teacher.
   if (err instanceof TypeError) {
@@ -63,19 +81,38 @@ function toSwedishErrorMessage(err: unknown): string {
   }
   return "Något gick fel vid anpassningen av texten.";
 }
-//*******************************************************************************
 
+//*******************************************************************************
 // --- Main Component ---
 
 // Hold form, worksheet, loading, and error state and pass them to the child views.
-//
 // @returns The sample-text header, the teacher form, status text, and the worksheet.
 export function App() {
   const [formState, setFormState] = useState<AdaptationFormState>(INITIAL_FORM_STATE);
   const [worksheet, setWorksheet] = useState<AdaptationResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [loadingStatus, setLoadingStatus] = useState(ADAPTING_STATUS);
   const [error, setError] = useState<string | null>(null);
 
+  // Swap the status once a request has already waited long enough to be a cold
+  // start. The cleanup clears the timer and restores the short line so the next
+  // attempt does not open on the wake-up message.
+  useEffect(() => {
+    if (!isLoading) {
+      return;
+    }
+
+    const timerId = setTimeout(() => {
+      setLoadingStatus(SERVER_WAKING_STATUS);
+    }, SERVER_WAKING_NOTICE_MS);
+
+    return () => {
+      clearTimeout(timerId);
+      setLoadingStatus(ADAPTING_STATUS);
+    };
+  }, [isLoading]);
+
+  //*******************************************************************************
   // Load the Swedish sample into the controlled textarea and drop a previous
   // file selection. backend/main.py uses an uploaded file ahead of pasted text,
   // so leaving the file in place would ignore the sample.
@@ -88,16 +125,15 @@ export function App() {
     }));
     setError(null);
   }
-  //*******************************************************************************
 
+  //*******************************************************************************
   // Apply one field change from InputForm without letting the form own the state.
-  //
   // @param updated Fields the teacher just changed.
   function handleFormChange(updated: Partial<AdaptationFormState>): void {
     setFormState((current) => ({ ...current, ...updated }));
   }
-  //*******************************************************************************
 
+  //*******************************************************************************
   // Ask the backend for a worksheet and keep the previous sheet if the call fails.
   async function handleSubmit(): Promise<void> {
     if (isLoading) {
@@ -116,8 +152,8 @@ export function App() {
       setIsLoading(false);
     }
   }
-  //*******************************************************************************
 
+  //*******************************************************************************
   return (
     <>
       {/* The header sits outside <main> so its white bar and bottom rule can run
@@ -176,7 +212,7 @@ export function App() {
 
         {isLoading && (
           <p className="app-status no-print" role="status">
-            Anpassar texten …
+            {loadingStatus}
           </p>
         )}
 
@@ -197,6 +233,7 @@ export function App() {
     </>
   );
 }
+
 //*******************************************************************************
 
 export default App;
