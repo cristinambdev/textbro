@@ -21,17 +21,10 @@ import type { AdaptationResponse, ComprehensionQuestion } from "../types/textbro
 
 // --- Constants ---
 
-// Ruled answer space inside the editable document. The structured view draws
-// CSS borders (.answer-line), but Quill cannot carry a styled empty block, so
-// a run of underscores stands in for the line on screen, in print, and on paper.
-// 72 glyphs at ~0.5em each fill about 605px of the ~670px A4 text column at the
-// sheet's 1.05rem serif; going past ~80 would force a mid-run wrap.
+// Ruled answer space inside the editable document. 
 const ANSWER_LINE = "_".repeat(72);
 
-// Quill's representation of an empty line. Inside .ql-editor every block has
-// margin 0, so section gaps (Ordlista -> Del 1, text -> Kontrollfrågor)
-// must live in the document itself. htmlToPlainText drops empty blocks, so
-// these never reach the clipboard.
+// Quill's representation of an empty line. 
 const BLANK_LINE = "<p><br></p>";
 
 // Block tags whose text content becomes one plain-text line when copying.
@@ -53,21 +46,19 @@ const HTML_ENTITIES: Record<string, string> = {
 export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (char) => HTML_ENTITIES[char]);
 }
-//*******************************************************************************
 
+//*******************************************************************************
 // --- Reading Blocks ---
 
-// The model sometimes prefixes titles and headings with Markdown hashes even
-// though the schema asks for plain strings. Strip them wherever a heading is
+// Strip Markdown hashes in  titles and headings wherever a heading is
 // shown so "# La naturaleza" never reaches the sheet, the editor, or the clipboard.
-//
 // @param heading Title, chunk heading, or # subheading line.
 // @returns The heading text without leading hashes or surrounding whitespace.
 export function stripHeadingMarks(heading: string): string {
   return heading.replace(/^\s*#+\s*/, "").trim();
 }
-//*******************************************************************************
 
+//*******************************************************************************
 // A newline is a paragraph the model wrote. A full stop before a new sentence
 // is one too: inside a single <p>, the browser turns that break into a space.
 // @param rawText Adapted or chunk body, possibly with # headings.
@@ -89,8 +80,8 @@ export function readingBlocks(rawText: string): string[] {
   }
   return blocks;
 }
-//*******************************************************************************
 
+//*******************************************************************************
 // Keep abbreviations such as "t.ex." in the same paragraph. A real sentence
 // ends with . ? or ! and the next sentence starts with a capital or ¿ ¡.
 // @param line One block of student text with no line breaks.
@@ -113,8 +104,8 @@ function splitAfterFullStops(line: string): string[] {
   }
   return sentences;
 }
-//*******************************************************************************
 
+//*******************************************************************************
 // --- Worksheet -> HTML ---
 
 // Turn one reading body into the framed reading box. Quill strips wrapper
@@ -125,7 +116,6 @@ function splitAfterFullStops(line: string): string[] {
 // subheadings inside the box are bold lines rather than <h4>, which would
 // break the frame.
 // Affects: frontend/src/index.css (.worksheet-sheet .ql-editor blockquote).
-//
 // @param rawText Adapted text or chunk text with optional # headings.
 // @returns HTML fragment, every string escaped.
 function bodyToHtml(rawText: string): string {
@@ -138,8 +128,8 @@ function bodyToHtml(rawText: string): string {
     })
     .join("");
 }
-//*******************************************************************************
 
+//*******************************************************************************
 // Turn a question list into numbered paragraphs with starters and answer lines.
 // Paragraphs are used instead of <ol> so a sentence starter can sit between
 // items without Quill restarting the numbering.
@@ -157,8 +147,8 @@ function questionsToHtml(questions: readonly ComprehensionQuestion[]): string {
     })
     .join("");
 }
-//*******************************************************************************
 
+//*******************************************************************************
 // Serialize the whole student sheet (below the name/date header) as HTML for
 // the editor. Section order mirrors the structured render in WorksheetPreview:
 // title, glossary, chunks with check-in questions or continuous text, questions.
@@ -199,8 +189,8 @@ export function worksheetToHtml(worksheet: AdaptationResponse): string {
 
   return parts.join("");
 }
-//*******************************************************************************
 
+//*******************************************************************************
 // --- Editor Output Normalization ---
 
 // Quill 2.0.x getSemanticHTML() emits every space as &nbsp;, which makes a
@@ -210,7 +200,6 @@ export function worksheetToHtml(worksheet: AdaptationResponse): string {
 // since those encode deliberate spacing. It also serializes empty lines as
 // <p></p>, which collapses to zero height outside the editor, so they are
 // restored to <p><br></p> to keep the section gaps visible in the preview.
-//
 // @param html Semantic HTML straight from Quill.
 // @returns HTML that wraps and spaces like the editor in the read view and in print.
 export function normalizeEditorHtml(html: string): string {
@@ -218,8 +207,8 @@ export function normalizeEditorHtml(html: string): string {
     .replace(/(?<=[^\s>]|<\/\w+>)(?<!&nbsp;)&nbsp;(?!&nbsp;)(?=[^\s<]|<\w)/g, " ")
     .replace(/<p><\/p>/g, BLANK_LINE);
 }
-//*******************************************************************************
 
+//*******************************************************************************
 // --- HTML -> Plain Text ---
 
 // Collapse an element's text to one line per <br>, dropping Quill's &nbsp;.
@@ -233,12 +222,11 @@ function blockText(element: Element): string {
     .replace(/\s*\n\s*/g, "\n")
     .trim();
 }
-//*******************************************************************************
 
+//*******************************************************************************
 // Walk the edited document and collect plain-text lines. Lists become
 // "1." / "•" prefixed lines; underscore answer lines are skipped because the
 // clipboard target (LMS, Docs) gives students their own space to write.
-//
 // @param parent Element whose children are visited in order.
 // @param lines Accumulator mutated in place.
 function collectLines(parent: Element, lines: string[]): void {
@@ -269,11 +257,10 @@ function collectLines(parent: Element, lines: string[]): void {
     collectLines(child, lines);
   }
 }
-//*******************************************************************************
 
+//*******************************************************************************
 // Convert the teacher-edited HTML into LMS-friendly plain text for the clipboard.
 // <br> is turned into a newline before parsing because textContent drops it.
-//
 // @param html Semantic HTML emitted by QuillEditor.
 // @returns Plain text with one blank line between blocks.
 export function htmlToPlainText(html: string): string {
@@ -282,4 +269,5 @@ export function htmlToPlainText(html: string): string {
   collectLines(doc.body, lines);
   return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
+
 //*******************************************************************************

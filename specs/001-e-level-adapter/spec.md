@@ -17,6 +17,7 @@
     - `include_sentence_starters`: A `sentence_starter` in `support_language` for each question.
 - **US3 (Export):** As a teacher, I can:
   - Print or save the customized student worksheet as a clean A4 PDF.
+  - Displaying a worksheet sets `document.title` to `"Trisco - <source>"` (uploaded filename without extension, worksheet title, or first sentence of pasted text) so Save-as-PDF suggests a descriptive filename.
   - Copy the generated worksheet as formatted plain text to the clipboard for pasting into an LMS or document editor.
 - **US4 (Teacher Editing of Generated Worksheet Text):** As a teacher, I want to edit the generated worksheet title and reading text directly in the preview before copying or printing so I can adjust wording, line breaks, or subheadings without regenerating the whole sheet.
 

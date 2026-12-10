@@ -1,23 +1,24 @@
-// Root state for Trisco's E-level worksheet generator (US1–US5).
+// Root state for Trisco's adapted worksheet generator (US1–US5).
 // Owns the teacher form, the latest worksheet, and the loading/error status so
 // InputForm stays controlled and WorksheetPreview renders only after adaptText()
-// succeeds. The sample button satisfies constitution.md Rule 3: a reviewer can
-// try the app without preparing a file. Each clear handler resets one source
-// and the visible error so grade, subject, language, mode, and scaffolds stay.
-// After adaptText() succeeds, the page scrolls to WorksheetPreview. The form is
-// long enough that a new elevblad would otherwise stay below the fold.
+// succeeds. A displayed worksheet also sets document.title to "Trisco - <source>"
+// so Save-as-PDF suggests that name (spec.md US3). The tab label in index.html
+// stays the default until a sheet exists.
 // Affects: frontend/src/components/InputForm.tsx (formState/onChange/onSubmit/
 // onClearText/onClearFile),
 // frontend/src/components/WorksheetPreview.tsx (worksheet, subject, ref),
-// frontend/src/services/adaptApi.ts (adaptText, API_BASE_URL), frontend/index.html (favicon),
-// frontend/public/textbro_logo.png (shared brand mark), frontend/src/index.css
-// (.worksheet-wrapper scroll-margin), and frontend/src/main.tsx.
+// frontend/src/services/adaptApi.ts (adaptText, API_BASE_URL), frontend/index.html
+// (favicon and the default <title>), frontend/public/textbro_logo.png (shared brand mark),
+// frontend/src/index.css (.worksheet-wrapper scroll-margin),
+// frontend/src/utils/worksheetHtml.ts (stripHeadingMarks), frontend/src/main.tsx,
+// and frontend/src/__tests__/App.documentTitle.test.tsx.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { InputForm } from "./components/InputForm";
 import { WorksheetPreview } from "./components/WorksheetPreview";
 import { API_BASE_URL, adaptText } from "./services/adaptApi";
 import type { AdaptationFormState, AdaptationResponse } from "./types/textbro";
+import { stripHeadingMarks } from "./utils/worksheetHtml";
 
 // --- Sample Text ---
 
@@ -50,6 +51,118 @@ const INITIAL_FORM_STATE: AdaptationFormState = {
   include_sentence_starters: true,
 };
 
+// --- Document title ---
+
+// Tab label from frontend/index.html. Browsers name "Spara som PDF" after
+// document.title, so this stays in place until a worksheet is on screen.
+// The en dash matches the <title> element; the dynamic title below uses a hyphen.
+const DEFAULT_DOCUMENT_TITLE =
+  "Trisco – Textanpassning, ordlistor och läsförståelse i ett steg";
+
+// Fixed prefix for a displayed elevblad. The source label after it is what
+// changes per worksheet. Affects: spec.md US3 ("Trisco - <source>").
+const WORKSHEET_TITLE_PREFIX = "Trisco - ";
+
+// Last resort when the upload, the sheet, and the paste all lack a usable name.
+const FALLBACK_SOURCE_LABEL = "Elevblad";
+
+// Windows rejects these in a file name. Each one becomes a hyphen so the save
+// dialog does not rewrite the title on its own.
+const UNSAFE_FILENAME_CHARS = /[/\\:*?"<>|]/g;
+
+// The prefix stays whole. Only the source label is capped, so a long passage
+// cannot push "Trisco - " out of the suggested PDF name.
+const SOURCE_LABEL_MAX_CHARS = 60;
+
+//*******************************************************************************
+// Drop the extension browsers put on an upload. "kapitel.pdf" is a clearer PDF
+// name than the generated heading, and it is the name the teacher already knows.
+// @param file Upload from the submitted form, or null for a paste.
+// @returns The file name without its last extension, or "" when there is no file.
+function filenameWithoutExtension(file: File | null): string {
+  const base = (file?.name ?? "").trim().split(/[/\\]/).pop()?.trim() ?? "";
+  const dot = base.lastIndexOf(".");
+  if (dot <= 0) {
+    return base;
+  }
+  return base.slice(0, dot).trim();
+}
+
+//*******************************************************************************
+// Prefer the sheet title. Chunked mode can come back with an empty title and a
+// heading on the first section; that heading is the name on the page.
+// @param result Worksheet returned by adaptText().
+// @returns Plain title or heading text, or "" when both are blank.
+function worksheetTitleOrHeading(result: AdaptationResponse): string {
+  const title = stripHeadingMarks(result.adapted_title);
+  if (title) {
+    return title;
+  }
+  for (const chunk of result.chunks) {
+    const heading = stripHeadingMarks(chunk.heading);
+    if (heading) {
+      return heading;
+    }
+  }
+  return "";
+}
+
+//*******************************************************************************
+// A paste with no file and no generated title still needs a filename. The first
+// sentence is the part a teacher would recognize, cut before . ! or ?.
+// @param text Pasted source from the submitted form.
+// @returns That sentence without its ending punctuation, or "" when the paste is blank.
+function firstSentence(text: string): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (!flat) {
+    return "";
+  }
+  const end = flat.search(/[.!?](?:\s|$)/);
+  return (end === -1 ? flat : flat.slice(0, end)).trim();
+}
+
+//*******************************************************************************
+// Turn a candidate into a short file-safe label. An empty result means the
+// caller should try the next source instead of saving a nameless PDF.
+// @param raw Filename stem, title, heading, or sentence.
+// @returns Up to 60 characters, or "" when nothing usable remains.
+function sanitizeSourceLabel(raw: string): string {
+  return raw
+    .replace(UNSAFE_FILENAME_CHARS, "-")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, SOURCE_LABEL_MAX_CHARS)
+    .trim()
+    .replace(/[-. ]+$/g, "");
+}
+
+//*******************************************************************************
+// Build the document title Chrome uses as the suggested PDF filename.
+// Order is the name the teacher already chose, then the name on the sheet,
+// then the opening of the paste. Affects: spec.md US3 and index.html.
+// @param result Worksheet returned by a successful adaptText() call.
+// @param submittedForm Form values from the submit that produced result.
+// @returns "Trisco - <source>", with the source capped at 60 characters.
+function buildWorksheetDocumentTitle(
+  result: AdaptationResponse,
+  submittedForm: AdaptationFormState,
+): string {
+  const candidates = [
+    filenameWithoutExtension(submittedForm.file),
+    worksheetTitleOrHeading(result),
+    firstSentence(submittedForm.text),
+    FALLBACK_SOURCE_LABEL,
+  ];
+  for (const candidate of candidates) {
+    const label = sanitizeSourceLabel(candidate);
+    if (label) {
+      return `${WORKSHEET_TITLE_PREFIX}${label}`;
+    }
+  }
+  return `${WORKSHEET_TITLE_PREFIX}${FALLBACK_SOURCE_LABEL}`;
+}
+
+//*******************************************************************************
 // --- Loading status ---
 
 // Immediate status. The wake-up line replaces it only after a few seconds so a
@@ -107,6 +220,8 @@ export function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [loadingStatus, setLoadingStatus] = useState(ADAPTING_STATUS);
   const [error, setError] = useState<string | null>(null);
+  // Suggested PDF name. Stays on the product title until adaptText() succeeds.
+  const [documentTitle, setDocumentTitle] = useState(DEFAULT_DOCUMENT_TITLE);
   // Points at the preview section. A new AdaptationResponse is the only scroll
   // signal: edits inside WorksheetPreview keep this same object.
   const worksheetPreviewRef = useRef<HTMLElement>(null);
@@ -146,6 +261,16 @@ export function App() {
       controller.abort();
     };
   }, []);
+
+  // Save-as-PDF reads document.title when the dialog opens. Keep the tab on the
+  // product name until a sheet exists, then follow documentTitle. Unmount puts
+  // the product name back so a later visit does not inherit the last elevblad.
+  useEffect(() => {
+    document.title = documentTitle;
+    return () => {
+      document.title = DEFAULT_DOCUMENT_TITLE;
+    };
+  }, [documentTitle]);
 
   // The sheet is rendered under the form. Move it to the top of the window in
   // the same paint as the new sheet, so the teacher lands on the elevblad.
@@ -218,6 +343,7 @@ export function App() {
     try {
       const result = await adaptText(formState);
       setWorksheet(result);
+      setDocumentTitle(buildWorksheetDocumentTitle(result, formState));
     } catch (err) {
       setError(toSwedishErrorMessage(err));
     } finally {
