@@ -1,8 +1,9 @@
 // Screen guides for where each following A4 page starts on the worksheet preview.
 //
 // Print paginates the sheet (@page A4, 14mm margin in index.css) and keeps
-// glossary boxes, chunks, questions, pictures, and blockquotes in one piece
-// when they fit. The preview is one continuous column, so this module
+// glossary entries, chunks, questions, pictures, and blockquotes in one piece
+// when they fit. The Ordlista itself may split between words. The preview is
+// one continuous column, so this module
 // measures that column and returns the y positions where the browser will
 // start the next page. The marks are screen-only; .no-print hides them on paper.
 //
@@ -33,7 +34,7 @@ const PRINT_PAGE_CONTENT_WIDTH_MM = 210 - PAGE_MARGIN_MM * 2;
  * Affects: the matching rules in frontend/src/index.css.
  */
 const AVOID_BREAK_SELECTOR = [
-  ".glossary-box",
+  ".glossary-item",
   ".chunk-block",
   ".question-item",
   ".worksheet-inline-gallery",
