@@ -223,6 +223,9 @@ export function App() {
   // Points at the elevblad section so a new worksheet can scroll itself into
   // view. WorksheetPreview attaches this to its <section>, not a wrapper.
   const worksheetPreviewRef = useRef<HTMLElement>(null);
+  // The loading card mounts under the form. The layout effect below scrolls
+  // this node when a request starts, before the teacher has a sheet to read.
+  const statusRef = useRef<HTMLOutputElement>(null);
 
   // Swap the status once a request has already waited long enough to be a cold
   // start. The cleanup clears the timer and restores the short line so the next
@@ -268,6 +271,21 @@ export function App() {
       document.title = DEFAULT_DOCUMENT_TITLE;
     };
   }, [documentTitle]);
+
+  // The form is long, so the status card can mount below the fold. Scroll it
+  // into view before paint. block: "nearest" only moves the window when the
+  // card is actually clipped. Optional chaining keeps jsdom, which has no
+  // scrollIntoView, from throwing. Affects: .app-status scroll-margin-bottom
+  // in frontend/src/index.css.
+  useLayoutEffect(() => {
+    if (!isLoading) {
+      return;
+    }
+    statusRef.current?.scrollIntoView?.({
+      behavior: "smooth",
+      block: "nearest",
+    });
+  }, [isLoading]);
 
   // The form is long. Once a new elevblad is in the DOM, bring that section
   // to the top. A missing ref (no sheet yet) is a no-op, so the first paint
@@ -403,7 +421,7 @@ export function App() {
         />
 
         {isLoading && (
-          <output className="app-status no-print">
+          <output ref={statusRef} className="app-status no-print">
             {loadingStatus}
           </output>
         )}

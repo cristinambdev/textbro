@@ -53,8 +53,8 @@ body {
 main {
   width: min(100% - 2rem, 56rem);
   margin-inline: auto;
-  /* Top spacing comes from .app-header's margin so the bar sits flush. */
-  padding-block: 0 3rem;
+  padding-top: 0;
+  padding-bottom: 3.5rem;
 }
 
 a {
@@ -68,9 +68,6 @@ a {
 
 /* --- App chrome --- */
 
-/* A compact white bar with a hairline underneath. The bar runs edge to edge
-   (header sits outside <main> in App.tsx) and .app-header-inner matches main's
-   reading width so the brand and button line up with the form card below. */
 .app-header {
   margin-bottom: 1.75rem;
   background: var(--surface);
@@ -84,13 +81,9 @@ a {
   gap: 1rem 1.5rem;
   width: min(100% - 2rem, 56rem);
   margin-inline: auto;
-  /* Short bar: the cropped mark is the tallest thing in the header, so extra
-     vertical padding only floats it inside empty space. */
   padding-block: 0.25rem;
 }
 
-/* Tight leading on the wordmark and no gap to the tagline, so the two read as
-   one lockup beside the logo rather than a heading with a paragraph below. */
 .app-header h1 {
   margin: 0;
   font-family: var(--face-brand);
@@ -126,23 +119,65 @@ a {
 .app-status,
 .app-error {
   margin: 1rem 0 0;
-  max-width: 62ch;
+}
+
+/* One notice card for loading, API errors, and in-form warnings. The shell
+   matches .input-form (12px radius, same shadow). Loading is a white card
+   with blue text and a blue rail, the same blue as the spinner. Errors and
+   warnings fill with red and use --danger text, which is dark enough to stay
+   readable on that light red ground.
+   .form-hint.form-hint-warning beats the plainer .form-hint rule below. */
+.app-status,
+.app-error,
+.form-hint.form-hint-warning {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  padding: 1rem 1.25rem;
+  background: #fee2e2;
+  border: 1px solid #fecaca;
+  border-left: 4px solid var(--danger);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(16, 44, 85, 0.05), 0 10px 28px rgba(16, 44, 85, 0.07);
+  color: var(--danger);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.45;
 }
 
 .app-status {
-  color: var(--brand-navy);
+  margin-top: 1.25rem;
+  background: var(--surface);
+  border-color: #dbeafe;
+  border-left-color: #2563eb;
+  color: #2563eb;
+  scroll-margin-bottom: 2rem;
 }
 
-.app-error {
-  /* The 62ch cap above is for the status line. This sentence is the length
-     warning (and the other API errors). It should run the same width as the
-     form card instead of wrapping in a narrow column. */
-  width: 100%;
-  max-width: none;
-  margin: 1rem 0 0;
-  padding-left: 0.75rem;
-  border-left: 3px solid var(--brand-coral);
-  color: var(--danger);
+.app-status::before {
+  content: "";
+  width: 1.125rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+  border: 2.5px solid #bfdbfe;
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: trisco-spin 0.8s linear infinite;
+}
+
+@keyframes trisco-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-status::before {
+    animation-duration: 2.5s;
+  }
 }
 
 /* --- Buttons --- */
@@ -183,9 +218,6 @@ a {
   outline-offset: 2px;
 }
 
-/* The one-click demo is an outlined navy pill: it reads as a quiet utility in
-   the header rather than competing with the navy primary action in the form.
-   The sparkle marks it as a "try it" shortcut. Hover fills with the tint. */
 .sample-btn {
   display: inline-flex;
   flex: none;
@@ -224,8 +256,6 @@ a {
 .input-form {
   display: flex;
   flex-direction: column;
-  /* Sections stack as one workbench; a short gap keeps the title, source,
-     settings, and submit button from reading as separate cards. */
   gap: 1.1rem;
   padding: 1.5rem;
   background: var(--surface);
@@ -234,8 +264,6 @@ a {
   box-shadow: 0 1px 2px rgba(16, 44, 85, 0.05), 0 10px 28px rgba(16, 44, 85, 0.07);
 }
 
-/* The intro runs the full card width so it lines up with the source textarea
-   and the action row below instead of stopping at a measure limit. */
 .form-header {
   max-width: none;
 }
@@ -255,8 +283,6 @@ a {
   color: var(--text-secondary);
 }
 
-/* Sections share the card's gap instead of hairline rules, so the workbench
-   reads as one surface rather than a stacked wireframe. */
 .form-section {
   display: flex;
   flex-direction: column;
@@ -322,9 +348,6 @@ a {
   line-height: 1.5;
 }
 
-/* The character count sits on the left and "Rensa text" on the right. The row
-   is rendered only while the textarea holds text. The field name stays on the
-   textarea via aria-label. The count uses the same 12,000 cap as the API. */
 .source-text-header {
   display: flex;
   flex-wrap: wrap;
@@ -333,8 +356,6 @@ a {
   gap: 0.75rem;
 }
 
-/* Tabular figures keep the counter from shifting as the teacher types.
-   Coral is reserved for the over-cap state, matching .form-hint-warning. */
 .source-char-count {
   font-variant-numeric: tabular-nums;
 }
@@ -344,7 +365,6 @@ a {
   font-weight: 700;
 }
 
-/* Picker button and filename chip share a row and wrap on narrow cards. */
 .file-row {
   display: flex;
   flex-wrap: wrap;
@@ -352,8 +372,6 @@ a {
   gap: 0.6rem;
 }
 
-/* Navy stand-in for the native picker. The real input is clipped inside so
-   the visible word can be "Välj fil" instead of the browser's own label. */
 .file-picker-btn {
   position: relative;
   display: inline-flex;
@@ -379,8 +397,6 @@ a {
   outline-offset: 2px;
 }
 
-/* The native input is clipped, so the visible button has to mirror its
-   disabled state or "Välj fil" still looks clickable during a request. */
 .file-picker-btn:has(.file-input:disabled) {
   opacity: 0.45;
   cursor: not-allowed;
@@ -391,9 +407,6 @@ a {
   border-color: var(--brand-navy);
 }
 
-/* Clipped rather than display:none so the label can still open the picker
-   and the ref can clear the chosen path. The filename is shown as
-   .file-name-chip because this control cannot colour that text. */
 .file-input {
   position: absolute;
   width: 1px;
@@ -406,9 +419,6 @@ a {
   border: 0;
 }
 
-/* Status only: the name is not a control, so it keeps the yellow pill and
-   does not pick up a pointer or a hover lift. The box still matches .clear-btn
-   so one line sits at the same height as "Ta bort fil". */
 .file-name-chip {
   display: inline-flex;
   align-items: center;
@@ -425,9 +435,6 @@ a {
   overflow-wrap: anywhere;
 }
 
-/* "Rensa text" and "Ta bort fil" are the actions; the filename badge is not.
-   Resting state stays neutral. Hover and keyboard focus shift to a soft
-   destructive tint so clearing reads as removal. The form is .no-print. */
 .clear-btn {
   display: inline-flex;
   align-items: center;
@@ -461,39 +468,11 @@ a {
   cursor: not-allowed;
 }
 
-/* Hints run the full card width so the file-format note lines up with the
-   textarea and the rest of the workbench instead of stopping at a measure cap. */
 .form-hint {
   margin: 0;
   font-size: 0.85rem;
   line-height: 1.4;
   color: var(--text-secondary);
-}
-
-/* Same vertical box as .clear-btn so a single line is as tall as "Ta bort fil".
-   Pale coral, not the logo coral: --danger text needs a light ground. */
-.form-hint-warning {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  padding: 0.55rem 0.9rem;
-  border: 1px solid #fde8e2;
-  border-radius: 8px;
-  background: #fde8e2;
-  color: var(--danger);
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-/* .form-hint-warning is a flex row, so its text sizes to the words and stops
-   short of the textarea. This span grows to the bar's inner width and the
-   sentence is spread to both edges. */
-#source-text-limit span {
-  flex: 1;
-  min-width: 0;
-  text-align: justify;
-  text-align-last: justify;
 }
 
 .mode-options {
@@ -518,18 +497,12 @@ a {
   background: var(--tint);
 }
 
-/* The row is the click target. A disabled radio or checkbox would otherwise
-   keep the pointer cursor from .mode-option / .toggle-option. */
 .mode-option:has(input:disabled),
 .toggle-option:has(input:disabled) {
   cursor: not-allowed;
   opacity: 0.6;
 }
 
-/* Each mode borrows one dot from the logo, so the three choices read as a set:
-   soft blue for the full rewrite, lavender for the chunks, warm yellow for the
-   untouched original. Coral stays reserved for error feedback. These rules sit
-   after .mode-option-active so the colored left edge survives the active state. */
 .mode-option-simplified {
   border-left: 4px solid var(--brand-blue);
 }
@@ -610,8 +583,6 @@ a {
   gap: 0.5rem;
 }
 
-/* The page language is Swedish. Without this, the browser paints a red
-   spelling mark on Spanish words such as the "Del 2" heading. */
 .worksheet-sheet ::spelling-error,
 .worksheet-sheet ::grammar-error {
   background: none;
@@ -640,8 +611,6 @@ a {
   margin-bottom: 1.5rem;
 }
 
-/* Namn keeps its own full-width rule. Klass and Datum share the next row
-   and split that width, so both lines still have room to write. */
 .student-fields {
   display: flex;
   flex-direction: column;
@@ -667,11 +636,6 @@ a {
   margin: 0;
 }
 
-/* A border grows with the row; underscore characters cannot stretch. The span
-   is empty, so under align-items: baseline flexbox uses its bottom border edge
-   as the baseline: a zero-height box puts the rule exactly on the label's
-   baseline. The small translate drops it a hair so descenders in handwriting
-   have room, without affecting layout on screen or in print. */
 .field-rule {
   flex: 1 1 auto;
   height: 0;
@@ -702,14 +666,10 @@ a {
   margin-top: 1.35rem;
 }
 
-/* The glossary belongs to the title block (it is pre-reading support for the
-   text that follows), so it hugs the title rather than opening a new section. */
 .glossary-box {
   margin-top: 0.5rem;
 }
 
-/* A slightly larger gap than between ordinary sections keeps the glossary
-   from sitting against the first paragraph of the student text. */
 .glossary-box + .sheet-section,
 .glossary-box + .chunks-container {
   margin-top: 1.5rem;
@@ -724,8 +684,6 @@ a {
   line-height: 1.25;
 }
 
-/* Question headings ("Läsförståelsefrågor", "Kontrollfrågor") mark the switch
-   from reading to writing, so they sit a weight above the text subheadings. */
 .questions-section h3,
 .chunk-questions h4 {
   font-weight: 700;
@@ -830,12 +788,6 @@ a {
 
 /* --- Worksheet editor (Quill, US4) --- */
 
-/* quill.snow.css is bundled after this file (main.tsx imports index.css before
-   App), so Quill wins specificity ties. Every rule here is scoped under
-   .worksheet-sheet to sit one class above Quill's own selectors. Both the live
-   editor (.sheet-editor) and the "Klar" view (.worksheet-rendered-body) are
-   .ql-editor boxes, so one set of rules keeps them pixel-identical. */
-
 /* The toolbar floats with the teacher down a long sheet. It is .no-print via
    QuillEditor.tsx, so none of this reaches paper. */
 .worksheet-sheet .ql-toolbar.ql-snow {
@@ -855,8 +807,6 @@ a {
   border-top: 0;
 }
 
-/* The sheet already supplies padding, serif, size, and leading; the editor
-   must not add its own 13px Helvetica frame around the student text. */
 .worksheet-sheet .ql-container.ql-snow {
   border: 0;
 }
@@ -873,16 +823,10 @@ a {
   padding: 0;
   overflow: visible;
   line-height: inherit;
-  /* Teacher-applied highlight colours are content, not decoration, so they
-     must survive Chrome's default "no background graphics" print setting. */
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
 
-/* Quill zeroes block margins and spaces lines with empty paragraphs. The
-   serialized worksheet relies on those blank lines for section gaps, so
-   paragraphs get a modest margin here rather than the structured view's full
-   1rem, keeping the overall rhythm close without doubling the gaps. */
 .worksheet-sheet .ql-editor p {
   margin: 0 0 0.6rem;
 }
@@ -892,11 +836,6 @@ a {
   margin: 0 0 0.6rem;
 }
 
-/* Framed reading box. worksheetHtml.ts emits every line of the passage as a
-   <blockquote> because that is the only container-like block Quill keeps.
-   Each line draws the side edges and the tint; the first line in a run adds
-   the top edge and corners, the last adds the bottom. Quill's own
-   left-bar-quote styling is replaced wholesale. */
 .worksheet-sheet .ql-snow .ql-editor blockquote {
   margin: 0;
   padding: 0 1.1rem 0.6rem;
@@ -921,9 +860,6 @@ a {
   border-bottom-right-radius: 8px;
 }
 
-/* Heading levels map onto the structured sheet: h2 is the title, h3 the
-   section headings ("Ordlista", "Del 1", "Läsförståelsefrågor"), h4 the
-   subheadings inside the text and "Kontrollfrågor". */
 .worksheet-sheet .ql-snow .ql-editor h2 {
   margin: 0 0 0.5rem;
   font-family: var(--face-brand);
@@ -962,7 +898,6 @@ a {
     padding: 1.25rem;
   }
 
-  /* A smaller mark leaves room for the tagline once the header stacks. */
   .app-logo {
     width: 64px;
   }
@@ -1000,10 +935,6 @@ a {
     display: none !important;
   }
 
-  /* Browser extensions (readers, translators, password managers) append their
-     own overlays directly to <body>, outside #root, and Chrome prints them.
-     One such overlay, a 32px red icon at 30% opacity, showed up on page 2 of
-     a saved PDF. Only the app tree may reach paper. */
   body > :not(#root) {
     display: none !important;
   }
@@ -1040,10 +971,6 @@ a {
     page-break-after: avoid;
   }
 
-  /* US4: printing while edit mode is open must look like the finished sheet.
-     The toolbar is already .no-print; this strips the editor's remaining
-     chrome (border, shadow, sticky offset) and lets content flow across pages
-     instead of scrolling inside a box. */
   .worksheet-sheet .ql-toolbar.ql-snow {
     display: none !important;
   }
@@ -1062,9 +989,6 @@ a {
     color: #000;
   }
 
-  /* The reading frame prints as a crisp 1px rule without the screen tint,
-     which would otherwise print grey because .ql-editor forces colours on.
-     Each blockquote line stays whole across page breaks. */
   .reading-body,
   .worksheet-sheet .ql-snow .ql-editor blockquote {
     background: none;

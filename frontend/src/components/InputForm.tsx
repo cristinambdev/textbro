@@ -207,7 +207,7 @@ export function InputForm({
         />
         {pasteExceedsLimit && (
           <p id="source-text-limit" className="form-hint form-hint-warning" role="alert">
-            <span>{SOURCE_TOO_LONG_MESSAGE}</span>
+            {SOURCE_TOO_LONG_MESSAGE}
           </p>
         )}
 

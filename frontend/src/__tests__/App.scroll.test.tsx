@@ -1,6 +1,8 @@
 // A finished elevblad sits under a long form. App must scroll that section
-// into view when adaptText() returns a new worksheet. The assertion is on the
-// preview element itself, so a scroll of some other node would fail.
+// into view when adaptText() returns a new worksheet. While the request is
+// running, the loading card must scroll into view too, or it stays below the
+// fold. The assertion is on the element itself, so a scroll of some other
+// node would fail.
 // Affects: frontend/src/App.tsx and frontend/src/components/WorksheetPreview.tsx.
 
 import { render, screen } from "@testing-library/react";
@@ -56,8 +58,9 @@ describe("App worksheet scroll", () => {
   });
 
   //*******************************************************************************
-  // The teacher stays on the form until the sheet exists. The preview section
-  // is the node that must move to the top of the window.
+  // The teacher stays on the form until the sheet exists. The loading card
+  // scrolls first (nearest, so a card already on screen does not jump), then
+  // the preview section moves to the top of the window.
   it("scrolls the preview into view when an elevblad is created", async () => {
     vi.mocked(adaptText).mockResolvedValue(sheet());
     const user = userEvent.setup();
@@ -70,11 +73,16 @@ describe("App worksheet scroll", () => {
 
     const preview = await screen.findByRole("region", { name: "Genererat elevblad" });
 
-    expect(scrollIntoView).toHaveBeenCalledTimes(1);
-    expect(scrollIntoView).toHaveBeenCalledWith({
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    expect(scrollIntoView).toHaveBeenNthCalledWith(1, {
+      behavior: "smooth",
+      block: "nearest",
+    });
+    expect(scrollIntoView.mock.instances[0]).toHaveProperty("className", expect.stringContaining("app-status"));
+    expect(scrollIntoView).toHaveBeenLastCalledWith({
       behavior: "smooth",
       block: "start",
     });
-    expect(scrollIntoView.mock.instances[0]).toBe(preview);
+    expect(scrollIntoView.mock.instances[1]).toBe(preview);
   });
 });
