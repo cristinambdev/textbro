@@ -671,7 +671,10 @@ a {
 }
 
 .glossary-box + .sheet-section,
-.glossary-box + .chunks-container {
+.glossary-box + .chunks-container,
+.glossary-box + .worksheet-section-slot,
+.worksheet-section-slot + .sheet-section,
+.worksheet-section-slot + .chunks-container {
   margin-top: 1.5rem;
 }
 
@@ -703,35 +706,146 @@ a {
   margin: 0 0 1rem;
 }
 
-.reading-body > :last-child {
+.reading-body > :last-child,
+.reading-block:last-child > p:last-of-type,
+.reading-block:last-child .body-subheading {
   margin-bottom: 0;
 }
 
+/* One shared column for every term, so a wrapped explanation always starts
+   at the same place and never covers the word or + Bild. */
 .glossary-list {
   display: grid;
-  gap: 0.7rem;
+  grid-template-columns: max-content 1fr;
+  column-gap: 1rem;
+  row-gap: 0.85rem;
   margin: 0;
 }
 
 .glossary-item {
   display: grid;
-  grid-template-columns: minmax(7rem, 11rem) 1fr;
-  gap: 0.35rem 1rem;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  row-gap: 0;
   align-items: baseline;
 }
 
+/* The wrapper is not a box: the picture and the word join the shared columns. */
+.glossary-term {
+  display: contents;
+}
+
+.glossary-term-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 0.35rem;
+  grid-column: 1;
+  grid-row: 2;
+  width: max-content;
+}
+
+/* Every Ordlista picture uses the same frame, in the row above the word.
+   The row spans the sheet so a second picture sits beside the first instead
+   of wrapping under it. The explanation stays on the word's row. */
+.glossary-term .worksheet-inline-gallery {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  width: auto;
+  max-width: 100%;
+  margin: 0 0 0.15rem;
+  gap: 0.35rem;
+}
+
+.glossary-term .worksheet-inline-figure {
+  display: grid;
+  justify-items: stretch;
+  gap: 0.12rem;
+  width: 7.5rem;
+  max-width: 7.5rem;
+}
+
+.glossary-term .worksheet-image-frame {
+  width: 7.5rem;
+  height: 7.5rem;
+}
+
+.glossary-term .worksheet-inline-thumb {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: contain;
+  object-position: center;
+  border: 0;
+}
+
+.glossary-term .worksheet-caption-input,
+.glossary-term .worksheet-caption-print {
+  width: 0;
+  min-width: 100%;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
 .glossary-item dt {
+  margin: 0;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .glossary-item dd {
+  grid-column: 2;
+  grid-row: 2;
   margin: 0;
 }
 
+/* Block flow, not a flex column: a picture beside the text has to float in
+   the same formatting context as the passage. Flex would turn that float
+   into a stacked item. The gap below replaces the old flex gap. */
 .chunks-container {
+  display: flow-root;
+}
+
+.chunk-block + .chunk-block {
+  margin-top: 1.35rem;
+}
+
+.chunk-heading-row {
   display: flex;
-  flex-direction: column;
-  gap: 1.35rem;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  position: relative;
+}
+
+.chunk-heading-row .add-image-btn {
+  margin-left: auto;
+}
+
+/* The popover is anchored to the heading row. Without this, top: 100% uses
+   the page and the dialog opens far below the button the teacher clicked. */
+.chunk-heading-row .image-picker {
+  right: 0;
+  left: auto;
+}
+
+.reading-block {
+  position: relative;
+}
+
+.reading-block:has(.image-picker) {
+  z-index: 4;
+}
+
+/* The heading or paragraph keeps the line; + Bild sits at the end and must
+   not force the Swedish text into one unwrapped run. */
+.reading-block .chunk-heading-row > :first-child {
+  flex: 1;
+  min-width: 0;
 }
 
 .chunk-block {
@@ -784,6 +898,371 @@ a {
 .answer-line {
   height: 1.85rem;
   border-bottom: 1px solid var(--text-primary);
+}
+
+/* --- Worksheet pictures (visual scaffolding) --- */
+
+/* The picker hangs under the control that opened it and must sit above the
+   sheet. It is screen-only: paper keeps the picture, not the teacher UI. */
+.image-picker-anchor,
+.glossary-item,
+.question-item,
+.chunk-block {
+  position: relative;
+}
+
+.add-image-btn {
+  flex: none;
+  font-family: var(--face-ui);
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--brand-navy);
+  cursor: pointer;
+}
+
+.add-image-btn:hover {
+  background: var(--tint);
+  border-color: var(--brand-navy);
+}
+
+.image-picker {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  z-index: 6;
+  width: min(22rem, calc(100vw - 2rem));
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 10px 28px rgba(16, 44, 85, 0.12);
+  font-family: var(--face-ui);
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.toolbar-actions .image-picker {
+  right: 0;
+  left: auto;
+}
+
+.image-picker-header,
+.image-picker-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.55rem;
+}
+
+.image-picker-header {
+  justify-content: space-between;
+  margin-bottom: 0.55rem;
+}
+
+.image-picker-title {
+  margin: 0;
+  font-weight: 800;
+}
+
+.image-picker-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 0.65rem;
+}
+
+.image-picker-tabs button,
+.image-picker button {
+  font: inherit;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.image-picker-tabs button[aria-selected="true"] {
+  background: var(--tint);
+  border-color: var(--brand-navy);
+  font-weight: 700;
+}
+
+.image-picker-search {
+  margin-bottom: 0.45rem;
+}
+
+/* The tab opens this input. It stays out of view so there is not a second
+   "Välj bilder" control doing the same job. */
+.image-picker-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.image-picker-hint,
+.image-picker-note,
+.image-picker-status {
+  margin: 0.35rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.image-picker-search input {
+  font: inherit;
+  font-size: 0.85rem;
+  min-width: 0;
+  padding: 0.3rem 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--text-primary);
+}
+
+.image-picker-results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  max-height: 14rem;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.image-picker-results button {
+  padding: 0.15rem;
+}
+
+.image-picker-results img {
+  display: block;
+  height: 68px;
+  width: auto;
+  max-width: 88px;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.worksheet-slot-extras,
+.glossary-item > .image-picker {
+  grid-column: 1 / -1;
+}
+
+/* Several pictures on one word or question stay on one line of the A4 sheet
+   and wrap only when the line is full. */
+.worksheet-inline-gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.45rem;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.worksheet-inline-figure {
+  /* The browser indents every figure by 40px. That inset is what pushed the
+     Ordlista picture to the right of the word. */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  max-width: 110px;
+  margin: 0;
+  cursor: grab;
+}
+
+.worksheet-inline-thumb {
+  display: block;
+  height: 68px;
+  width: auto;
+  max-width: 110px;
+  object-fit: contain;
+  border: 0;
+  border-radius: 6px;
+  background: #fff;
+}
+
+/* The frame is only as wide as the picture, so the delete button and the
+   resize grip sit on the image corners rather than on the caption. */
+.worksheet-image-frame {
+  position: relative;
+  display: inline-block;
+  width: 100%;
+  max-width: 100%;
+}
+
+.inline-image-remove,
+.worksheet-image-resize-handle {
+  opacity: 0;
+}
+
+.worksheet-image-frame:hover .inline-image-remove,
+.worksheet-image-frame:focus-within .inline-image-remove,
+.worksheet-image-frame:hover .worksheet-image-resize-handle,
+.worksheet-image-frame:focus-within .worksheet-image-resize-handle {
+  opacity: 1;
+}
+
+.inline-image-remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(16, 44, 85, 0.78);
+  color: #fff;
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.worksheet-section-slot {
+  margin: 0.75rem 0;
+}
+
+/* display: contents lets a beside-text figure float against the passage
+   instead of sitting in its own box above it. */
+.worksheet-section-slot[data-position="beside-text"],
+.worksheet-section-slot[data-position="beside-text"] .worksheet-section-gallery {
+  display: contents;
+}
+
+.worksheet-reading-row {
+  display: flow-root;
+}
+
+/* Several pictures in one reading part, chunk, or standalone slot read left
+   to right. A block figure would start each picture on its own line. */
+.worksheet-section-gallery {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: flex-start;
+  gap: 0.75rem 1rem;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.worksheet-drop-zone {
+  margin: 0.35rem 0;
+  padding: 0.45rem 0.6rem;
+  border: 1px dashed var(--brand-blue);
+  border-radius: 8px;
+  color: var(--text-secondary);
+  font-family: var(--face-ui);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.worksheet-figure {
+  position: relative;
+  /* Starting size. The corner grip overrides this and can go down to a
+     thumbnail. min-width: 0 lets that percentage win over the photo's
+     intrinsic size, which would otherwise ignore the drag. */
+  width: 60%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0 0 0.75rem;
+  break-inside: avoid;
+  page-break-inside: avoid;
+  cursor: grab;
+}
+
+.worksheet-wrapper.is-dragging-image .worksheet-figure,
+.worksheet-wrapper.is-dragging-image .worksheet-inline-figure {
+  cursor: grabbing;
+}
+
+.worksheet-figure-image {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  border: 0;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.worksheet-figure--beside-text {
+  float: right;
+  margin: 0 0 0.75rem 1rem;
+}
+
+.worksheet-image-resize-handle {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  z-index: 1;
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  border: 0;
+  border-right: 3px solid var(--brand-navy);
+  border-bottom: 3px solid var(--brand-navy);
+  background: transparent;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.worksheet-caption-input {
+  display: block;
+  width: 100%;
+  margin-top: 0.35rem;
+  padding: 0.15rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.worksheet-caption-input:focus {
+  outline: none;
+  border-bottom-color: var(--brand-navy);
+}
+
+/* Klar leaves the sheet as a preview. The placeholder must not stay editable
+   when + Bild is hidden. A caption the teacher already wrote stays as text. */
+.worksheet-wrapper:not(.is-editing) .worksheet-caption-input {
+  display: none;
+}
+
+.worksheet-wrapper:not(.is-editing) .worksheet-caption-print {
+  display: block;
+}
+
+.worksheet-caption-print {
+  display: none;
+  margin: 0.35rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.worksheet-wrapper.is-resizing-image {
+  cursor: nwse-resize;
+  user-select: none;
 }
 
 /* --- Worksheet editor (Quill, US4) --- */
@@ -902,9 +1381,33 @@ a {
     width: 64px;
   }
 
-  .form-row,
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .glossary-list {
+    grid-template-columns: 1fr;
+  }
+
   .glossary-item {
     grid-template-columns: 1fr;
+  }
+
+  .glossary-term-row,
+  .glossary-term .worksheet-inline-gallery,
+  .glossary-item > dd {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+
+/* A floated picture needs the full width of a phone. Scoped to screen so an
+   A4 print still keeps the teacher's beside-text placement. */
+@media screen and (max-width: 720px) {
+  .worksheet-figure--beside-text {
+    float: none;
+    max-width: 100%;
+    margin-left: 0;
   }
 }
 
@@ -955,9 +1458,29 @@ a {
 
   .glossary-box,
   .chunk-block,
-  .question-item {
+  .question-item,
+  .worksheet-inline-gallery,
+  .worksheet-section-gallery,
+  .worksheet-figure {
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+
+  .worksheet-figure--beside-text {
+    float: right;
+  }
+
+  .worksheet-caption-print {
+    display: block;
+  }
+
+  .image-picker,
+  .worksheet-image-resize-handle,
+  .worksheet-drop-zone,
+  .add-image-btn,
+  .inline-image-remove,
+  .worksheet-caption-input {
+    display: none !important;
   }
 
   .sheet-title,
