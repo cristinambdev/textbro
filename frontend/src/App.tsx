@@ -1,17 +1,14 @@
 // Root state for Trisco's adapted worksheet generator (US1–US5).
 // Owns the teacher form, the latest worksheet, and the loading/error status so
 // InputForm stays controlled and WorksheetPreview renders only after adaptText()
-// succeeds. A displayed worksheet also sets document.title to "Trisco - <source>"
-// so Save-as-PDF suggests that name (spec.md US3). The tab label in index.html
-// stays the default until a sheet exists.
+// succeeds. The sample button satisfies constitution.md Rule 3: a reviewer can
+// try the app without preparing a file. Each clear handler resets one source
+// and the visible error so grade, subject, language, mode, and scaffolds stay.
 // Affects: frontend/src/components/InputForm.tsx (formState/onChange/onSubmit/
 // onClearText/onClearFile),
-// frontend/src/components/WorksheetPreview.tsx (worksheet, subject, ref),
-// frontend/src/services/adaptApi.ts (adaptText, API_BASE_URL), frontend/index.html
-// (favicon and the default <title>), frontend/public/textbro_logo.png (shared brand mark),
-// frontend/src/index.css (.worksheet-wrapper scroll-margin),
-// frontend/src/utils/worksheetHtml.ts (stripHeadingMarks), frontend/src/main.tsx,
-// and frontend/src/__tests__/App.documentTitle.test.tsx.
+// frontend/src/components/WorksheetPreview.tsx (worksheet, subject, grade),
+// frontend/src/services/adaptApi.ts (adaptText, API_BASE_URL), frontend/index.html (favicon),
+// frontend/public/textbro_logo.png (shared brand mark), and frontend/src/main.tsx.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { InputForm } from "./components/InputForm";
@@ -220,10 +217,11 @@ export function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [loadingStatus, setLoadingStatus] = useState(ADAPTING_STATUS);
   const [error, setError] = useState<string | null>(null);
-  // Suggested PDF name. Stays on the product title until adaptText() succeeds.
+  // Browsers name "Spara som PDF" after document.title. The product sentence
+  // stays until handleSubmit replaces it with "Trisco - <source>".
   const [documentTitle, setDocumentTitle] = useState(DEFAULT_DOCUMENT_TITLE);
-  // Points at the preview section. A new AdaptationResponse is the only scroll
-  // signal: edits inside WorksheetPreview keep this same object.
+  // Points at the elevblad section so a new worksheet can scroll itself into
+  // view. WorksheetPreview attaches this to its <section>, not a wrapper.
   const worksheetPreviewRef = useRef<HTMLElement>(null);
 
   // Swap the status once a request has already waited long enough to be a cold
@@ -262,9 +260,8 @@ export function App() {
     };
   }, []);
 
-  // Save-as-PDF reads document.title when the dialog opens. Keep the tab on the
-  // product name until a sheet exists, then follow documentTitle. Unmount puts
-  // the product name back so a later visit does not inherit the last elevblad.
+  // Publish the tab title the save dialog will suggest. Cleanup puts the
+  // product sentence back so leaving the page does not keep a worksheet name.
   useEffect(() => {
     document.title = documentTitle;
     return () => {
@@ -272,15 +269,10 @@ export function App() {
     };
   }, [documentTitle]);
 
-  // The sheet is rendered under the form. Move it to the top of the window in
-  // the same paint as the new sheet, so the teacher lands on the elevblad.
-  // useLayoutEffect runs before that paint.
-  // Affects: frontend/src/components/WorksheetPreview.tsx (ref on the section)
-  // and frontend/src/index.css (scroll-margin-top on .worksheet-wrapper).
+  // The form is long. Once a new elevblad is in the DOM, bring that section
+  // to the top. A missing ref (no sheet yet) is a no-op, so the first paint
+  // does not scroll.
   useLayoutEffect(() => {
-    if (!worksheet) {
-      return;
-    }
     worksheetPreviewRef.current?.scrollIntoView({
       behavior: "smooth",
       block: "start",
