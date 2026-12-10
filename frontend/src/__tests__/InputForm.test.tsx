@@ -8,7 +8,12 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { MAX_SOURCE_CHARS, SOURCE_TOO_LONG_MESSAGE } from "../services/adaptApi";
+import {
+  IMAGE_TOO_LARGE_MESSAGE,
+  MAX_IMAGE_BYTES,
+  MAX_SOURCE_CHARS,
+  SOURCE_TOO_LONG_MESSAGE,
+} from "../services/adaptApi";
 import type { AdaptationFormState } from "../types/textbro";
 import { InputForm } from "../components/InputForm";
 
@@ -224,6 +229,63 @@ describe("InputForm", () => {
     expect(submit).toBeEnabled();
     await user.click(submit);
     expect(onSubmit).toHaveBeenCalledOnce();
+  });
+
+  it("accepts a png and a jpg page photo", async () => {
+    const { user, onSubmit } = renderInputForm();
+    const fileInput = screen.getByLabelText(/Välj fil/);
+    expect(fileInput).toHaveAttribute(
+      "accept",
+      ".txt,.pdf,.docx,.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp",
+    );
+    expect(
+      screen.getByText(/Tillåtna format:.*\.jpg, \.png och \.webp/),
+    ).toBeInTheDocument();
+
+    await user.upload(
+      fileInput,
+      new File(["png-page"], "sida.png", { type: "image/png" }),
+    );
+    expect(screen.getByText("sida.png")).toBeInTheDocument();
+    expect(screen.queryByText(IMAGE_TOO_LARGE_MESSAGE)).not.toBeInTheDocument();
+
+    await user.upload(
+      fileInput,
+      new File(["jpg-page"], "sida.jpg", { type: "image/jpeg" }),
+    );
+    expect(screen.getByText("sida.jpg")).toBeInTheDocument();
+    expect(screen.queryByText("sida.png")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Anpassa" }));
+    expect(onSubmit).toHaveBeenCalledOnce();
+  });
+
+  it("blocks an image larger than 5 MB before submit", async () => {
+    const { user, onSubmit } = renderInputForm();
+    const fileInput = screen.getByLabelText(/Välj fil/);
+    const oversized = new File([new Uint8Array(MAX_IMAGE_BYTES + 1)], "stor.png", {
+      type: "image/png",
+    });
+
+    await user.upload(fileInput, oversized);
+
+    expect(screen.getByText("stor.png")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(IMAGE_TOO_LARGE_MESSAGE);
+    const submit = screen.getByRole("button", { name: "Anpassa" });
+    expect(submit).toBeDisabled();
+    const form = submit.closest("form");
+    if (form === null) {
+      throw new Error("Anpassa is not inside a form");
+    }
+    fireEvent.submit(form);
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await user.upload(
+      fileInput,
+      new File([new Uint8Array(MAX_IMAGE_BYTES)], "lagom.jpg", { type: "image/jpeg" }),
+    );
+    expect(screen.queryByText(IMAGE_TOO_LARGE_MESSAGE)).not.toBeInTheDocument();
+    expect(submit).toBeEnabled();
   });
 
   it("still submits when a file replaces an oversized paste", async () => {

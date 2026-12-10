@@ -1,11 +1,11 @@
 // HTTP client for communicating with Trisco's FastAPI backend.
-// Uses native browser fetch() and FormData so text inputs and binary file
-// uploads (.txt, .pdf, .docx) share a single multipart request without extra
-// HTTP client dependencies.
-// Affects: frontend/src/App.tsx (adaptText caller, toSwedishErrorMessage, and
-// the silent GET /health warm-up, which reuses API_BASE_URL),
-// frontend/src/components/InputForm.tsx (MAX_SOURCE_CHARS and the submit guard),
-// backend/main.py (POST /api/adapt, same 12,000-character cap), and
+// Uses native browser fetch() and FormData so text inputs, documents, and
+// page photos (.txt, .pdf, .docx, .jpg, .jpeg, .png, .webp) share one multipart
+// request without extra HTTP client dependencies.
+// Affects: frontend/src/App.tsx (adaptText caller, toSwedishErrorMessage, the
+// silent GET /health warm-up, which reuses API_BASE_URL, and the 5 MB guard),
+// frontend/src/components/InputForm.tsx (MAX_SOURCE_CHARS, MAX_IMAGE_BYTES, and
+// the submit guards), backend/main.py (POST /api/adapt, same caps), and
 // frontend/src/__tests__/adaptApi.test.ts.
 
 import type { AdaptationFormState, AdaptationResponse } from "../types/textbro";
@@ -32,6 +32,18 @@ export const MAX_SOURCE_CHARS = 12_000;
 // sentence before submit; adaptText throws it if the form is bypassed.
 export const SOURCE_TOO_LONG_MESSAGE =
   "Texten är för lång (max 12 000 tecken). Korta ner den eller ladda upp ett kortare avsnitt.";
+
+// Same cap as backend/file_parser.py MAX_IMAGE_BYTES. A larger photo is refused
+// here so the request, and therefore Gemini, never starts. The sentence is
+// locked to IMAGE_TOO_LARGE_DETAIL. Affects: InputForm.tsx and file_parser.py.
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+export const IMAGE_TOO_LARGE_MESSAGE =
+  "Bilden är för stor (max 5 MB). Prova att beskära bilden eller ta en skärmdump med lägre upplösning.";
+
+// Extension list matches ALLOWED_IMAGE_EXTENSIONS. MIME is not used: a phone
+// export can be image/jpeg with a .jpg name, and the server keys off the name.
+const IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp"];
 
 // Sentences the teacher may see. 500/503 never echo the response body: a proxy
 // or the model client can put a traceback in `detail`. These match
@@ -64,6 +76,28 @@ export function pastedSourceExceedsLimit(text: string, file: File | null): boole
     return false;
   }
   return text.trim().length > MAX_SOURCE_CHARS;
+}
+
+//*******************************************************************************
+// A photo is identified by its extension, the same way file_parser.py decides
+// to skip text extraction. ".jpeg" does not end with ".jpg".
+// @param file Upload from the teacher form, or null when none is selected.
+// @returns True for .jpg, .jpeg, .png, and .webp.
+export function isImageUpload(file: File | null): boolean {
+  if (file === null) {
+    return false;
+  }
+  const name = file.name.toLowerCase();
+  return IMAGE_EXTENSIONS.some((extension) => name.endsWith(extension));
+}
+
+//*******************************************************************************
+// Decide whether the selected photo is over the 5 MB cap. Documents are not
+// measured here; their text length is only known after extraction.
+// @param file Upload from the teacher form, or null when none is selected.
+// @returns True when this image would be rejected with HTTP 400.
+export function imageExceedsLimit(file: File | null): boolean {
+  return isImageUpload(file) && file !== null && file.size > MAX_IMAGE_BYTES;
 }
 
 //*******************************************************************************
@@ -144,11 +178,14 @@ async function readFailureMessage(response: Response): Promise<string> {
 // @param formState Validated teacher configuration from the input form.
 // @returns Structured E-level worksheet matching AdaptationResponse.
 // @throws Error with a Swedish message when the paste exceeds MAX_SOURCE_CHARS,
-// the deadline elapses, the service is unreachable, or generation fails.
-// HTTP 500/503 never include the raw body.
+// the photo exceeds MAX_IMAGE_BYTES, the deadline elapses, the service is
+// unreachable, or generation fails. HTTP 500/503 never include the raw body.
 export async function adaptText(formState: AdaptationFormState): Promise<AdaptationResponse> {
-  // Stop before fetch. backend/main.py would also reject this paste, but the
-  // round trip is wasted and a cold start can take most of a minute.
+  // Stop before fetch. The API would also reject these, but a cold start can
+  // take most of a minute and the photo would still be refused.
+  if (imageExceedsLimit(formState.file)) {
+    throw new Error(IMAGE_TOO_LARGE_MESSAGE);
+  }
   if (pastedSourceExceedsLimit(formState.text, formState.file)) {
     throw new Error(SOURCE_TOO_LONG_MESSAGE);
   }

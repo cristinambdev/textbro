@@ -10,6 +10,8 @@ import type { AdaptationFormState } from "../types/textbro";
 import {
   ADAPT_REQUEST_TIMEOUT_MS,
   API_BASE_URL,
+  IMAGE_TOO_LARGE_MESSAGE,
+  MAX_IMAGE_BYTES,
   MAX_SOURCE_CHARS,
   SOURCE_TOO_LONG_MESSAGE,
   adaptText,
@@ -179,6 +181,18 @@ describe("adaptText errors", () => {
     await vi.advanceTimersByTimeAsync(ADAPT_REQUEST_TIMEOUT_MS);
 
     expectTeacherMessage(await captured, TIMED_OUT, ["aborted", "AbortError"]);
+  });
+
+  it("does not call fetch when the photo is over 5 MB", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const form = teacherForm();
+    form.file = new File([new Uint8Array(MAX_IMAGE_BYTES + 1)], "sida.png", {
+      type: "image/png",
+    });
+
+    expectTeacherMessage(await rejectedError(form), IMAGE_TOO_LARGE_MESSAGE, []);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("does not call fetch when pasted text exceeds 12 000 characters", async () => {

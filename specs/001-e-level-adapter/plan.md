@@ -4,11 +4,14 @@
 **Constraints**: `constitution.md` (RAM-only processing, zero external UI/HTTP libraries) & `AGENTS.md` (header docstrings with `Affects:`)
 
 ## Architecture Overview
-- **Backend (`backend/`)**: Stateless FastAPI service (`main.py`) parsing `.txt`, `.pdf`, and `.docx` in RAM (`file_parser.py`) and calling Gemini structured output (`adapter_service.py`) to return `AdaptationResponse` (`schemas.py`).
+- **Backend (`backend/`)**: Stateless FastAPI service (`main.py`) parsing `.txt`, `.pdf`, and `.docx` in RAM (`file_parser.py`) and calling Gemini structured output (`adapter_service.py`) to return `AdaptationResponse` (`schemas.py`). `.jpg`, `.jpeg`, `.png`, and `.webp` uploads bypass that text extraction.
 - **Frontend (`frontend/src/`)**: Single-page React + TypeScript app using native `fetch`/`FormData` (`services/adaptApi.ts`) and plain CSS with `@media print` (`index.css`).
 
 ## Input constraint
 Source text is capped at 12,000 characters (`MAX_SOURCE_CHARS = 12_000` in `backend/main.py`) to protect free-tier latency and token limits. After pasted text or extracted `.txt` / `.pdf` / `.docx` text is resolved and stripped, `adapt_text` returns HTTP 400 and does not call `generate_adaptation` when the length is greater than 12,000. The teacher form (`InputForm.tsx`, `adaptApi.ts`) uses the same cap so an oversized paste is blocked before the request. An uploaded file still replaces pasted text and is measured only after in-memory extraction.
+
+## Image uploads
+`.jpg`, `.jpeg`, `.png`, and `.webp` (max 5 MB, `MAX_IMAGE_BYTES` in `file_parser.py`) bypass text extraction. `main.py` passes the in-memory image bytes and MIME type into `adapter_service.generate_adaptation` (the Gemini client). That call sends `types.Part.from_bytes(data=image_bytes, mime_type=image_mime_type)` together with the adaptation prompt in the multimodal `generate_content` `contents`. No image bytes are written to disk. In `original` mode the prompt tells Gemini to transcribe the visible text verbatim into `adapted_text` and still generate the selected glossary, questions, and sentence starters, because there is no extracted string for the service to copy itself.
 
 ## Frontend Module & Contract Design
 
@@ -24,7 +27,7 @@ Source text is capped at 12,000 characters (`MAX_SOURCE_CHARS = 12_000` in `back
      - `isLoading: boolean`
      - `onChange: (updated: Partial<AdaptationFormState>) => void`
      - `onSubmit: () => void`
-   - **Behavior**: Renders source text `<textarea>`, file upload (`.txt`, `.pdf`, `.docx`), grade/subject/language inputs, `text_mode` radio options (`simplified`, `chunked`, `original`), and scaffold checkboxes (`include_glossary`, `include_questions`, `include_sentence_starters`). Wrapped in `.no-print`.
+   - **Behavior**: Renders source text `<textarea>`, file upload (`.txt`, `.pdf`, `.docx`, `.jpg`, `.jpeg`, `.png`, `.webp`), grade/subject/language inputs, `text_mode` radio options (`simplified`, `chunked`, `original`), and scaffold checkboxes (`include_glossary`, `include_questions`, `include_sentence_starters`). Wrapped in `.no-print`. Images over 5 MB are blocked in the form with the same Swedish sentence as the API.
 
 4. **`src/components/WorksheetPreview.tsx`** (Printable A4 Worksheet — `US3`)
    - **Props (`WorksheetPreviewProps`)**:

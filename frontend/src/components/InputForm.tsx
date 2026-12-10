@@ -9,14 +9,18 @@
 // when App drops the file, including after the sample-text button.
 // Affects: frontend/src/App.tsx (owns formState/onChange/onSubmit/onClearText/
 // onClearFile), frontend/src/types/textbro.ts (AdaptationFormState, TextMode),
-// frontend/src/services/adaptApi.ts (MAX_SOURCE_CHARS, same cap as the API),
-// backend/main.py (Form field names, defaults, and the 12,000-character guard),
-// and frontend/src/index.css (.clear-btn, .source-text-header, .file-row, .no-print).
+// frontend/src/services/adaptApi.ts (MAX_SOURCE_CHARS, MAX_IMAGE_BYTES, same
+// caps as the API), backend/main.py (Form field names, defaults, the
+// 12,000-character guard, and the 5 MB image guard), backend/file_parser.py
+// (allowed image extensions), and frontend/src/index.css
+// (.clear-btn, .source-text-header, .file-row, .no-print).
 
 import { useEffect, useRef, type ChangeEvent, type SubmitEvent } from "react";
 import {
+  IMAGE_TOO_LARGE_MESSAGE,
   MAX_SOURCE_CHARS,
   SOURCE_TOO_LONG_MESSAGE,
+  imageExceedsLimit,
   pastedSourceExceedsLimit,
 } from "../services/adaptApi";
 import type { AdaptationFormState, TextMode } from "../types/textbro";
@@ -82,8 +86,10 @@ const TEXT_MODE_OPTIONS: { value: TextMode; label: string; description: string }
   },
 ];
 
-// Mirrors the extensions accepted by backend/file_parser.py.
-const ACCEPTED_FILE_TYPES = ".txt,.pdf,.docx";
+// Mirrors the extensions accepted by backend/file_parser.py, plus the image
+// MIME types so a phone picker that filters on type still offers photos.
+const ACCEPTED_FILE_TYPES =
+  ".txt,.pdf,.docx,.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp";
 
 // --- Helpers ---
 
@@ -132,6 +138,9 @@ export function InputForm({
   // replaces the paste, so a long unused paste does not block Anpassa.
   const sourceCharCount = formState.text.trim().length;
   const pasteExceedsLimit = pastedSourceExceedsLimit(formState.text, formState.file);
+  // A selected photo replaces the paste, so the character warning hides and
+  // this size warning takes its place. Exactly 5 MB is still allowed.
+  const imageTooLarge = imageExceedsLimit(formState.file);
   // Setting file to null does not clear a native file input, so the same path
   // could not be chosen again. App.tsx owns the null; this ref only resets the DOM.
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -151,7 +160,7 @@ export function InputForm({
   // @param event Native form submit event.
   function handleSubmit(event: SubmitEvent<HTMLFormElement>): void {
     event.preventDefault();
-    if (isLoading || !hasSourceText || pasteExceedsLimit) {
+    if (isLoading || !hasSourceText || pasteExceedsLimit || imageTooLarge) {
       return;
     }
     onSubmit();
@@ -163,8 +172,8 @@ export function InputForm({
       <header className="form-header">
         <h2 className="form-title">Anpassa din text</h2>
         <p className="form-intro">
-          Klistra in en text eller ladda upp en fil. Välj nivå, språk och vilket stöd
-          eleverna behöver.
+          Klistra in en text, ladda upp en fil eller en bild av sidan. Välj nivå, språk
+          och vilket stöd eleverna behöver.
         </p>
       </header>
 
@@ -225,6 +234,8 @@ export function InputForm({
               className="file-input"
               type="file"
               accept={ACCEPTED_FILE_TYPES}
+              aria-invalid={imageTooLarge}
+              aria-describedby={imageTooLarge ? "source-image-limit" : undefined}
               disabled={isLoading}
               onChange={(event) => onChange({ file: getSelectedFile(event) })}
             />
@@ -246,8 +257,16 @@ export function InputForm({
             </>
           )}
         </div>
+        {imageTooLarge && (
+          <p id="source-image-limit" className="form-hint form-hint-warning" role="alert">
+            {IMAGE_TOO_LARGE_MESSAGE}
+          </p>
+        )}
         <p className="form-hint">
-          Tillåtna format: .txt, .pdf och .docx. Högst 12 000 tecken. Filen sparas inte. Den används bara för att skapa elevbladet.
+          Tillåtna format: .txt, .pdf, .docx, .jpg, .png och .webp. Text högst 12 000 tecken, bilder högst 5 MB.
+        </p>
+        <p className="form-hint">
+          Filen sparas inte. Den används bara för att skapa elevbladet.
         </p>
 
         {/* Backend gives an uploaded file priority over pasted text; say so to
@@ -447,7 +466,7 @@ export function InputForm({
         <button
           type="submit"
           className="primary-btn submit-btn"
-          disabled={isLoading || !hasSourceText || pasteExceedsLimit}
+          disabled={isLoading || !hasSourceText || pasteExceedsLimit || imageTooLarge}
           aria-busy={isLoading}
         >
           {isLoading ? "Anpassar texten …" : "Anpassa"}

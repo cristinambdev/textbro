@@ -1,7 +1,7 @@
 # Feature Spec: 001 - Modular E-Level Reading Comprehension Adapter
 
 ## User Stories
-- **US1 (Input):** As a teacher, I can paste text, upload a `.txt`, `.pdf`, or `.docx` file, or click a sample text button, and select:
+- **US1 (Input):** As a teacher, I can paste text, upload a `.txt`, `.pdf`, or `.docx` file, upload a `.jpg`, `.jpeg`, `.png`, or `.webp` image (max 5 MB), or click a sample text button, and select:
   - `grade`: `Åk 4–6`, `Åk 7–9`, `Gymnasiet`, or `SFI / Komvux`
   - `subject`: e.g., `SO / NO`, `Engelska`, `Spanska`, `Tyska`, `Franska`
   - `text_language`: Language of the source text (`Svenska`, `Engelska`, `Spanska`, `Tyska`, `Franska`)
@@ -41,3 +41,4 @@
 - **Request (`multipart/form-data`):** `text`, `file` (optional), `grade`, `subject`, `text_language`, `support_language`, `text_mode`, `include_glossary`, `include_questions`, `include_sentence_starters`.
 - **Response (`200 OK`, `application/json`):** Validated `AdaptationResponse` with optional fields populated based on the teacher's selections.
 - **Input constraint:** Source text is capped at 12,000 characters (`MAX_SOURCE_CHARS = 12_000`) to protect free-tier latency and token limits. The cap applies to pasted text and to text extracted from `.txt`, `.pdf`, or `.docx`. A longer source is rejected with HTTP 400 (`Texten är för lång (max 12 000 tecken). Korta ner den eller ladda upp ett kortare avsnitt.`) before any model call. Exactly 12,000 characters is accepted.
+- **Image uploads:** `.jpg`, `.jpeg`, `.png`, and `.webp` are accepted up to 5 MB (`MAX_IMAGE_BYTES`). They skip text extraction: the image bytes and MIME type go straight to Gemini. A larger image is rejected with HTTP 400 (`Bilden är för stor (max 5 MB). Prova att beskära bilden eller ta en skärmdump med lägre upplösning.`) before any model call. Exactly 5 MB is accepted. If the model cannot read any text in the photo, the API returns HTTP 400 (`Det gick inte att läsa någon text från bilden. Prova en skarpare bild eller klistra in texten i stället.`). In `original` mode the visible text is transcribed verbatim into `adapted_text`, and the selected glossary, questions, and sentence starters are still generated.

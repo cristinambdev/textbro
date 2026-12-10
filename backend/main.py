@@ -2,12 +2,13 @@
 
 Keeps HTTP request handling thin by delegating file extraction to file_parser.py
 and pedagogical AI adaptation to adapter_service.py.
-Affects: frontend/src/App.tsx (silent GET /health warm-up),
-frontend/src/services/adaptApi.ts (POST /api/adapt and MAX_SOURCE_CHARS),
-frontend/src/components/InputForm.tsx (same 12,000-character cap),
+Affects: frontend/src/App.tsx (silent GET /health warm-up and the 5 MB image guard),
+frontend/src/services/adaptApi.ts (POST /api/adapt, MAX_SOURCE_CHARS, and MAX_IMAGE_BYTES),
+frontend/src/components/InputForm.tsx (same character cap and image size warning),
 backend/tests/test_health.py (GET /health),
-backend/tests/test_source_limit.py (POST /api/adapt length guard), and
-backend/tests/test_file_extraction.py (table text and empty uploads).
+backend/tests/test_source_limit.py (POST /api/adapt length guard),
+backend/tests/test_file_extraction.py (table text and empty uploads), and
+backend/tests/test_image_upload.py (photo bytes sent to Gemini).
 """
 
 import logging
@@ -23,7 +24,7 @@ from adapter_service import (
     TextMode,
     generate_adaptation,
 )
-from file_parser import extract_text_from_upload
+from file_parser import extract_text_from_upload, is_image_filename, validate_image_upload
 from schemas import AdaptationResponse
 
 # Load GEMINI_API_KEY from a local .env file if present during development.
@@ -104,7 +105,8 @@ async def adapt_text(
 
     Args:
         text: Pasted source text from the teacher (used if no file is uploaded).
-        file: Optional uploaded .txt, .pdf, or .docx document processed in RAM.
+        file: Optional .txt, .pdf, .docx, or image (.jpg, .jpeg, .png, .webp)
+            processed in RAM. Images are not extracted to text.
         grade: Target grade level (e.g., 'Åk 4–6', 'Åk 7–9', 'Gymnasiet').
         subject: School subject (e.g., 'SO / NO', 'Engelska', 'Spanska').
         text_language: Language of the source and adapted text.
@@ -119,44 +121,61 @@ async def adapt_text(
 
     Raises:
         HTTPException: 400 when the form has no source, when an uploaded file
-            has no readable text, or when the source is longer than
-            MAX_SOURCE_CHARS. The length check runs before generate_adaptation
-            so Gemini is never called.
+            has no readable text, when the source is longer than
+            MAX_SOURCE_CHARS, when an image is empty or larger than 5 MB, or
+            when Gemini cannot read a photo. The size and length checks run
+            before generate_adaptation. An unreadable photo is a 400 raised
+            inside generate_adaptation and re-raised here so it is not a 502.
     """
     source_text = text.strip()
     # A named upload is not the same as an empty form. A scanned PDF can
     # extract to "" even though the teacher did attach a file.
     # Affects: backend/tests/test_file_extraction.py.
     has_uploaded_file = file is not None and bool(file.filename)
+    image_bytes: bytes | None = None
+    image_mime_type: str | None = None
 
     # Uploaded files take priority over pasted text and are read strictly in RAM.
+    # An image is not run through the .txt/.pdf/.docx extractor: pypdf would
+    # reject a PNG, and the page text is what Gemini's image part is for.
+    # Affects: backend/file_parser.py and backend/adapter_service.py.
     if has_uploaded_file and file is not None:
         raw_bytes = await file.read()
-        source_text = extract_text_from_upload(file, raw_bytes).strip()
+        if is_image_filename(file.filename):
+            image_mime_type = validate_image_upload(file.filename, raw_bytes)
+            image_bytes = raw_bytes
+        else:
+            source_text = extract_text_from_upload(file, raw_bytes).strip()
 
-    if not source_text and has_uploaded_file is True:
-        raise HTTPException(
-            status_code=400,
-            detail="Det gick inte att hitta någon läsbar text i filen. Om det är en skannad PDF eller ett dokument med bilder, prova att klistra in texten direkt i rutan i stället.",
-        )
+    # A photo is a source even when the textarea is empty, and its size was
+    # already checked. The character cap measures extracted text, which a
+    # photo does not have. A long unused paste must not block the image.
+    if image_bytes is None:
+        if not source_text and has_uploaded_file is True:
+            raise HTTPException(
+                status_code=400,
+                detail="Det gick inte att hitta någon läsbar text i filen. Om det är en skannad PDF eller ett dokument med bilder, prova att klistra in texten direkt i rutan i stället.",
+            )
 
-    if not source_text:
-        raise HTTPException(
-            status_code=400,
-            detail="Klistra in en text eller ladda upp en fil (.txt, .pdf, .docx) först.",
-        )
+        if not source_text:
+            raise HTTPException(
+                status_code=400,
+                detail="Klistra in en text eller ladda upp en fil (.txt, .pdf, .docx, .jpg, .png, .webp) först.",
+            )
 
-    # Count characters after strip() and after file extraction, so a long .pdf,
-    # .docx, .txt, or paste all hit the same guard. Affects: adaptApi.ts.
-    if len(source_text) > MAX_SOURCE_CHARS:
-        raise HTTPException(
-            status_code=400,
-            detail="Texten är för lång (max 12 000 tecken). Korta ner den eller ladda upp ett kortare avsnitt.",
-        )
+        # Count characters after strip() and after file extraction, so a long .pdf,
+        # .docx, .txt, or paste all hit the same guard. Affects: adaptApi.ts.
+        if len(source_text) > MAX_SOURCE_CHARS:
+            raise HTTPException(
+                status_code=400,
+                detail="Texten är för lång (max 12 000 tecken). Korta ner den eller ladda upp ett kortare avsnitt.",
+            )
 
     try:
         return generate_adaptation(
-            text=source_text,
+            # The paste is not the source once a photo is attached. Passing it
+            # through would let original mode overwrite the transcription.
+            text="" if image_bytes is not None else source_text,
             grade=grade,
             subject=subject,
             text_language=text_language,
@@ -165,7 +184,13 @@ async def adapt_text(
             include_glossary=include_glossary,
             include_questions=include_questions,
             include_sentence_starters=include_sentence_starters,
+            image_bytes=image_bytes,
+            image_mime_type=image_mime_type,
         )
+    except HTTPException:
+        # generate_adaptation raises 400 when a photo has no legible text.
+        # The handler below would otherwise turn that into 502.
+        raise
     except ValueError as err:
         # adapter_service logs the missing key or Gemini status, then raises a
         # teacher-facing sentence. Log the chained cause here as well so an

@@ -19,7 +19,7 @@ client = TestClient(app)
 TOO_LONG = (
     "Texten är för lång (max 12 000 tecken). Korta ner den eller ladda upp ett kortare avsnitt."
 )
-EMPTY_SOURCE = "Klistra in en text eller ladda upp en fil (.txt, .pdf, .docx) först."
+EMPTY_SOURCE = "Klistra in en text eller ladda upp en fil (.txt, .pdf, .docx, .jpg, .png, .webp) först."
 
 # --- Fixtures ---
 

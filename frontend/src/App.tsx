@@ -7,13 +7,14 @@
 // Affects: frontend/src/components/InputForm.tsx (formState/onChange/onSubmit/
 // onClearText/onClearFile),
 // frontend/src/components/WorksheetPreview.tsx (worksheet, subject, grade),
-// frontend/src/services/adaptApi.ts (adaptText, API_BASE_URL), frontend/index.html (favicon),
+// frontend/src/services/adaptApi.ts (adaptText, API_BASE_URL, and the 5 MB
+// image guard checked again here before the request), frontend/index.html (favicon),
 // frontend/public/textbro_logo.png (shared brand mark), and frontend/src/main.tsx.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { InputForm } from "./components/InputForm";
 import { WorksheetPreview } from "./components/WorksheetPreview";
-import { API_BASE_URL, adaptText } from "./services/adaptApi";
+import { API_BASE_URL, IMAGE_TOO_LARGE_MESSAGE, adaptText, imageExceedsLimit } from "./services/adaptApi";
 import type { AdaptationFormState, AdaptationResponse } from "./types/textbro";
 import { stripHeadingMarks } from "./utils/worksheetHtml";
 
@@ -344,6 +345,13 @@ export function App() {
   // Ask the backend for a worksheet and keep the previous sheet if the call fails.
   async function handleSubmit(): Promise<void> {
     if (isLoading) {
+      return;
+    }
+    // InputForm already blocks the button. This stops a submit that still
+    // reaches the parent, so a 5 MB photo never starts adaptText().
+    // Affects: frontend/src/components/InputForm.tsx and adaptApi.ts.
+    if (imageExceedsLimit(formState.file)) {
+      setError(IMAGE_TOO_LARGE_MESSAGE);
       return;
     }
 
