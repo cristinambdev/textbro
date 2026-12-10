@@ -12,11 +12,13 @@
 // pictograms, and Wikimedia photos are kept in memory and dropped when App
 // passes a new worksheet. They are not part of the adapt contract.
 // Affects: frontend/src/App.tsx (parent), frontend/src/components/QuillEditor.tsx,
-// frontend/src/utils/worksheetHtml.ts, frontend/src/index.css (sheet, print,
-// and picture styles), and frontend/src/__tests__/WorksheetImages.test.tsx.
+// frontend/src/utils/worksheetHtml.ts, frontend/src/utils/printPageBreaks.ts,
+// frontend/src/index.css (sheet, print, page-break marks, and picture styles),
+// and frontend/src/__tests__/WorksheetImages.test.tsx.
 
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ClipboardEvent as ReactClipboardEvent,
@@ -26,6 +28,11 @@ import {
   type Ref,
 } from "react";
 import type { AdaptationResponse, ComprehensionQuestion } from "../types/textbro";
+import {
+  measureSheetPageBreaks,
+  samePageMarks,
+  type PageBreakMark,
+} from "../utils/printPageBreaks";
 import {
   htmlToPlainText,
   readingBlocks,
@@ -894,6 +901,8 @@ export function WorksheetPreview({ worksheet, subject, ref }: WorksheetPreviewPr
   const [draggingImageId, setDraggingImageId] = useState<string | null>(null);
   const [resizingImageId, setResizingImageId] = useState<string | null>(null);
   const imagesRef = useRef(images);
+  const sheetRef = useRef<HTMLElement>(null);
+  const [pageMarks, setPageMarks] = useState<PageBreakMark[]>([]);
   const blobUrlsRef = useRef<Set<string>>(new Set());
   const draggingRef = useRef<string | null>(null);
   const resizeCleanupRef = useRef<(() => void) | null>(null);
@@ -928,6 +937,30 @@ export function WorksheetPreview({ worksheet, subject, ref }: WorksheetPreviewPr
   useEffect(() => {
     imagesRef.current = images;
   }, [images]);
+
+  // The printed page is 269mm of this column. Measure after layout, and again
+  // when a picture loads or the sheet changes width, so the line stays on the
+  // first line of the next page. Marks are screen-only (.no-print).
+  useLayoutEffect(() => {
+    const sheet = sheetRef.current;
+    if (!sheet) return;
+    let cancelled = false;
+    const update = () => {
+      if (cancelled) return;
+      const next = measureSheetPageBreaks(sheet);
+      setPageMarks((current) => (samePageMarks(current, next) ? current : next));
+    };
+    update();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    observer?.observe(sheet);
+    sheet.addEventListener("load", update, true);
+    void document.fonts?.ready?.then(() => update());
+    return () => {
+      cancelled = true;
+      observer?.disconnect();
+      sheet.removeEventListener("load", update, true);
+    };
+  }, [worksheet, images, isEditing, editedHtml]);
 
   // A click outside the popover closes it. The opener itself is ignored so
   // its own click can toggle instead of fighting this listener.
@@ -1349,7 +1382,7 @@ export function WorksheetPreview({ worksheet, subject, ref }: WorksheetPreviewPr
       </div>
       {// Printable A4 student document
       }
-      <article className="worksheet-sheet" lang="und" spellCheck={false} translate="no">
+      <article ref={sheetRef} className="worksheet-sheet" lang="und" spellCheck={false} translate="no">
         <header className="sheet-header">
           {/* The subject name sits above the writing rules, at the right edge.
               Grade stays on the teacher form and in the adapt request; the
@@ -1504,6 +1537,18 @@ export function WorksheetPreview({ worksheet, subject, ref }: WorksheetPreviewPr
             {renderSectionSlot("bottom")}
           </>
         )}
+        {// Screen-only. printPageBreaks.ts places each line where the next A4 page starts.
+        }
+        {pageMarks.map((mark) => (
+          <div
+            key={mark.page}
+            className="page-break-mark no-print"
+            style={{ top: `${mark.topPx}px` }}
+            aria-hidden="true"
+          >
+            <span className="page-break-mark-label">Sida {mark.page}</span>
+          </div>
+        ))}
       </article>
     </section>
   );

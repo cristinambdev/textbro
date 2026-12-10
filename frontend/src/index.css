@@ -591,9 +591,13 @@ a {
 }
 
 .worksheet-sheet {
+  position: relative;
   width: min(100%, 210mm);
   margin-inline: auto;
-  padding: 16mm 16mm 18mm;
+  /* Side padding matches the 14mm @page margin so this column wraps like the
+     PDF. printPageBreaks.ts measures that column against a 269mm page.
+     Top and bottom padding are only the on-screen card; print clears them. */
+  padding: 16mm 14mm 18mm;
   background: #ffffff;
   color: var(--text-primary);
   font-family: var(--face-sheet);
@@ -601,6 +605,37 @@ a {
   line-height: 1.55;
   border: 1px solid var(--border);
   box-shadow: 0 12px 32px rgba(16, 44, 85, 0.1);
+}
+
+/* Where the next printed page starts. The label uses the UI face so it
+   reads as teacher chrome on the student sheet, and it sits in the right
+   margin so it does not cover a line of Swedish. .no-print drops it on paper. */
+.page-break-mark {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  height: 0;
+  border-top: 1px dashed var(--brand-navy);
+  pointer-events: none;
+  user-select: none;
+}
+
+.page-break-mark-label {
+  position: absolute;
+  top: 0;
+  right: 3.5mm;
+  transform: translateY(-50%);
+  padding: 0.05rem 0.45rem;
+  border: 1px solid var(--brand-blue);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--brand-navy);
+  font-family: var(--face-ui);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
 }
 
 .sheet-header {
@@ -692,18 +727,24 @@ a {
   font-weight: 700;
 }
 
-/* The reading passage sits in its own frame so students can tell the text to
-   read from the glossary and questions around it. The Quill views reproduce
-   this frame with fused blockquotes (see the editor section below). */
+/* The reading passage sits on a light tint, not a ruled box, so students can
+   tell the text to read from the glossary and questions around it. The tint is
+   sliced at a page edge (not cloned): a cloned pad would reserve space under
+   the last lines and push them to the next page even when they fit. The Quill
+   views use the same tint on fused blockquotes (see below). */
 .reading-body {
   padding: 1rem 1.1rem;
-  border: 1px solid var(--border);
+  border: none;
   border-radius: 8px;
   background: var(--tint);
 }
 
 .reading-body p {
   margin: 0 0 1rem;
+  /* A leftover line of this section may stay on the page. The default of 2
+     keeps the last pair together and leaves a gap that looks large enough. */
+  orphans: 1;
+  widows: 1;
 }
 
 .reading-body > :last-child,
@@ -1318,15 +1359,14 @@ a {
 .worksheet-sheet .ql-snow .ql-editor blockquote {
   margin: 0;
   padding: 0 1.1rem 0.6rem;
-  border: 0 solid var(--border);
-  border-left-width: 1px;
-  border-right-width: 1px;
+  border: none;
   background: var(--tint);
+  orphans: 1;
+  widows: 1;
 }
 
 .worksheet-sheet .ql-snow .ql-editor blockquote:not(blockquote + blockquote) {
   padding-top: 1rem;
-  border-top-width: 1px;
   border-top-left-radius: 8px;
   border-top-right-radius: 8px;
 }
@@ -1334,7 +1374,6 @@ a {
 .worksheet-sheet .ql-snow .ql-editor blockquote:not(:has(+ blockquote)) {
   margin-bottom: 0.6rem;
   padding-bottom: 1rem;
-  border-bottom-width: 1px;
   border-bottom-left-radius: 8px;
   border-bottom-right-radius: 8px;
 }
@@ -1512,13 +1551,23 @@ a {
     color: #000;
   }
 
+  /* Print the reading tint through to the page edge. Paragraphs may split, so
+     two lines of the same section stay on this page when the space is there.
+     An unbreakable paragraph was jumping both lines whenever the leftover gap
+     was a little shorter than the pair. */
   .reading-body,
   .worksheet-sheet .ql-snow .ql-editor blockquote {
-    background: none;
+    border: none;
+    background: var(--tint);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
+  .reading-body p,
   .worksheet-sheet .ql-snow .ql-editor blockquote {
-    break-inside: avoid;
-    page-break-inside: avoid;
+    break-inside: auto;
+    page-break-inside: auto;
+    orphans: 1;
+    widows: 1;
   }
 }

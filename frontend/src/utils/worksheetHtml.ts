@@ -108,13 +108,13 @@ function splitAfterFullStops(line: string): string[] {
 //*******************************************************************************
 // --- Worksheet -> HTML ---
 
-// Turn one reading body into the framed reading box. Quill strips wrapper
+// Turn one reading body into the tinted reading block. Quill strips wrapper
 // elements and classes, and <blockquote> is its only container-like block
 // format, so every line of the passage becomes a <blockquote>; index.css fuses
-// consecutive blockquotes into one frame (first line gets the top edge, last
+// consecutive blockquotes into one tint (first line gets the top radius, last
 // line the bottom). A line can hold only one block format in Quill, so #
-// subheadings inside the box are bold lines rather than <h4>, which would
-// break the frame.
+// subheadings inside the block are bold lines rather than <h4>, which would
+// break the tint.
 // Affects: frontend/src/index.css (.worksheet-sheet .ql-editor blockquote).
 // @param rawText Adapted text or chunk text with optional # headings.
 // @returns HTML fragment, every string escaped.
