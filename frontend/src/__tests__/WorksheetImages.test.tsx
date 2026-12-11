@@ -96,7 +96,7 @@ describe("WorksheetPreview pictures", () => {
     vi.unstubAllGlobals();
   });
 
-  it("attaches several pictures to one glossary word and one question", async () => {
+  it("keeps one picture on a glossary word and several on a question", async () => {
     const user = userEvent.setup();
     render(
       <WorksheetPreview
@@ -127,8 +127,9 @@ describe("WorksheetPreview pictures", () => {
     ]);
 
     const wordPictures = within(word).getAllByRole("img");
-    expect(wordPictures.map((picture) => picture.getAttribute("alt"))).toEqual(["anga.png", "moln.png"]);
+    expect(wordPictures.map((picture) => picture.getAttribute("alt"))).toEqual(["anga.png"]);
     expect(word.querySelector(".worksheet-inline-gallery")).not.toBeNull();
+    expect(within(word).queryByRole("button", { name: "+ Bild" })).not.toBeInTheDocument();
 
     const caption = within(word).getAllByLabelText("Bildtext")[0];
     expect(caption).toHaveAttribute("placeholder", "Bildtext (valfri)...");
@@ -140,9 +141,6 @@ describe("WorksheetPreview pictures", () => {
     expect(within(word).getByText("Ånga")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Redigera elevblad" }));
 
-    await user.click(within(word).getAllByRole("button", { name: "Ta bort bild" })[0]);
-    expect(within(word).getAllByRole("img").map((picture) => picture.getAttribute("alt"))).toEqual(["moln.png"]);
-
     fireEvent.paste(word, {
       clipboardData: {
         items: [
@@ -153,8 +151,13 @@ describe("WorksheetPreview pictures", () => {
         ],
       },
     });
-    expect(within(word).getByRole("img", { name: "Inklistrad bild" })).toBeInTheDocument();
-    expect(within(word).getAllByRole("img")).toHaveLength(2);
+    expect(within(word).getAllByRole("img").map((picture) => picture.getAttribute("alt"))).toEqual([
+      "Inklistrad bild",
+    ]);
+
+    await user.click(within(word).getByRole("button", { name: "Ta bort bild" }));
+    expect(within(word).queryByRole("img")).not.toBeInTheDocument();
+    expect(within(word).getByRole("button", { name: "+ Bild" })).toBeInTheDocument();
 
     const question = screen.getByText("Vad värmer havet?").closest(".question-item");
     if (!(question instanceof HTMLElement)) throw new Error("missing question row");

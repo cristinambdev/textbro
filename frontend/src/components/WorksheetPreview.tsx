@@ -175,6 +175,15 @@ function imagesFor(images: readonly WorksheetImageItem[], target: WorksheetImage
 }
 
 //*******************************************************************************
+// The Ordlista picture column is one frame. A word keeps a single picture,
+// so a later add replaces the one already there instead of starting a row.
+// @param target Slot that received the picture.
+// @returns True when the slot is an Ordlista word.
+function isGlossarySlot(target: WorksheetImageTarget): boolean {
+  return target.kind === "glossary";
+}
+
+//*******************************************************************************
 // Moving onto the beside-text line has to clamp a full-width figure, or the
 // passage would have no room left.
 // @param image Picture to relocate.
@@ -1004,9 +1013,25 @@ export function WorksheetPreview({ worksheet, subject, ref }: WorksheetPreviewPr
   }
 
   //*******************************************************************************
+  // A glossary word already showing a picture loses that picture. Other slots
+  // keep every picture they have. Blob urls for the dropped pictures are revoked.
+  // @param target Slot that is about to receive a picture.
+  // @param keepId Picture that is moving onto the slot and must stay.
+  function clearGlossarySlot(target: WorksheetImageTarget, keepId?: string) {
+    if (!isGlossarySlot(target)) return;
+    const displaced = imagesRef.current.filter(
+      (image) => image.id !== keepId && sameTarget(image.target, target),
+    );
+    for (const image of displaced) releaseTracked(blobUrlsRef.current, image.url);
+    setImages((current) => current.filter((image) => image.id === keepId || !sameTarget(image.target, target)));
+  }
+
+  //*******************************************************************************
   function addFiles(files: readonly File[], source: "upload" | "paste", target: WorksheetImageTarget) {
     if (files.length === 0) return;
-    const additions: WorksheetImageItem[] = files.map((file) => {
+    // One file for an Ordlista word, even when the chooser or clipboard offers several.
+    const accepted = isGlossarySlot(target) ? files.slice(0, 1) : files;
+    const additions: WorksheetImageItem[] = accepted.map((file) => {
       const url = URL.createObjectURL(file);
       blobUrlsRef.current.add(url);
       return {
@@ -1019,11 +1044,19 @@ export function WorksheetPreview({ worksheet, subject, ref }: WorksheetPreviewPr
         target,
       };
     });
+    if (isGlossarySlot(target)) {
+      clearGlossarySlot(target);
+      setActivePickerTarget(null);
+    }
     setImages((current) => [...current, ...additions]);
   }
 
   //*******************************************************************************
   function addRemote(url: string, alt: string, source: "arasaac" | "wikimedia", target: WorksheetImageTarget) {
+    if (isGlossarySlot(target)) {
+      clearGlossarySlot(target);
+      setActivePickerTarget(null);
+    }
     setImages((current) => [
       ...current,
       {
@@ -1072,6 +1105,7 @@ export function WorksheetPreview({ worksheet, subject, ref }: WorksheetPreviewPr
 
   //*******************************************************************************
   function moveImageTo(id: string, target: WorksheetImageTarget) {
+    if (isGlossarySlot(target)) clearGlossarySlot(target, id);
     setImages((current) => current.map((image) => (image.id === id ? retargetImage(image, target) : image)));
   }
 
@@ -1453,32 +1487,40 @@ export function WorksheetPreview({ worksheet, subject, ref }: WorksheetPreviewPr
                         onDrop={draggingImageId ? (event) => handleFigureDrop(event, target) : undefined}
                       >
                         <div className="glossary-term">
-                          <InlineGallery
-                            images={slotImages}
-                            resizingImageId={resizingImageId}
-                            onRemove={removeImage}
-                            onCaption={setCaption}
-                            onDragStart={handleFigureDragStart}
-                            onDragEnd={handleFigureDragEnd}
-                            captionEditable={isEditing}
-                          />
+                          {/* The picture cell is the first column. + Bild is there
+                              only while the word has no picture, so it cannot
+                              replace the image. Deleting the picture brings
+                              the button back. */}
+                          {(isEditing || slotImages.length > 0) && (
+                            <div className="glossary-picture">
+                              <InlineGallery
+                                images={slotImages}
+                                resizingImageId={resizingImageId}
+                                onRemove={removeImage}
+                                onCaption={setCaption}
+                                onDragStart={handleFigureDragStart}
+                                onDragEnd={handleFigureDragEnd}
+                                captionEditable={isEditing}
+                              />
+                              {isEditing && slotImages.length === 0 && (
+                                <button
+                                  type="button"
+                                  className="add-image-btn no-print"
+                                  data-opens-image-picker=""
+                                  aria-expanded={activePickerTarget !== null && sameTarget(activePickerTarget, target)}
+                                  onClick={() => togglePicker(target)}
+                                >
+                                  + Bild
+                                </button>
+                              )}
+                              {isEditing && slotImages.length === 0 && renderPicker(target)}
+                            </div>
+                          )}
                           <div className="glossary-term-row">
                             <dt>{entry.term}</dt>
-                            {isEditing && (
-                              <button
-                                type="button"
-                                className="add-image-btn no-print"
-                                data-opens-image-picker=""
-                                aria-expanded={activePickerTarget !== null && sameTarget(activePickerTarget, target)}
-                                onClick={() => togglePicker(target)}
-                              >
-                                + Bild
-                              </button>
-                            )}
                           </div>
                         </div>
                         <dd>{entry.explanation}</dd>
-                        {isEditing && renderPicker(target)}
                       </div>
                     );
                   })}
