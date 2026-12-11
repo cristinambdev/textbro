@@ -1,7 +1,7 @@
 // Save-as-PDF is named after document.title. These cases submit a sheet and
 // read the tab title App publishes. The product sentence must stay in place
-// until that submit. Affects: frontend/src/App.tsx and
-// specs/001-e-level-adapter/spec.md (US3).
+// until that submit, and return when the teacher removes the elevblad (US6).
+// Affects: frontend/src/App.tsx and specs/001-e-level-adapter/spec.md (US3, US6).
 
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -189,5 +189,34 @@ describe("App document title", () => {
     await createElevblad(user, { text: "Vatten." }, sheet({ adapted_title: "A".repeat(80) }));
 
     expect(document.title).toBe(`Trisco - ${"A".repeat(60)}`);
+  });
+
+  // Removing the sheet must not reload the page or reset the class the teacher
+  // already chose. The source stays so Anpassa can run again (US6).
+  it("removes the elevblad and restores the default title without clearing the form", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.selectOptions(screen.getByLabelText("Årskurs / nivå"), "Gymnasiet");
+    await user.selectOptions(screen.getByLabelText("Ämne"), "Spanska");
+
+    await createElevblad(
+      user,
+      { text: "Solen värmer havet." },
+      sheet({ adapted_title: "Vattnets kretslopp" }),
+    );
+
+    const removeButton = screen.getByRole("button", { name: "Ta bort" });
+    expect(removeButton).toHaveClass("clear-btn");
+    expect(removeButton.closest(".worksheet-toolbar")).toHaveClass("no-print");
+    expect(document.title).toBe("Trisco - Vattnets kretslopp");
+
+    await user.click(removeButton);
+
+    expect(screen.queryByRole("region", { name: "Genererat elevblad" })).not.toBeInTheDocument();
+    expect(document.title).toBe(DEFAULT_DOCUMENT_TITLE);
+    expect(screen.getByLabelText("Årskurs / nivå")).toHaveValue("Gymnasiet");
+    expect(screen.getByLabelText("Ämne")).toHaveValue("Spanska");
+    expect(screen.getByRole("textbox", { name: "Källtext" })).toHaveValue("Solen värmer havet.");
   });
 });

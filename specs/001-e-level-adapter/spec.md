@@ -22,7 +22,7 @@
   - Attach one or more images to any Ordlista entry, text chunk or section, comprehension question, or standalone worksheet position, and print those pictures on the A4 sheet.
 
 **Worksheet customization (pictures on the sheet):**
-Teachers can attach one or more images to any Ordlista entry, text chunk or section, each reading section (its heading plus the paragraphs under it), comprehension question (`Läsförståelsefrågor`), or standalone worksheet slot. The screen-only `+ Bild` buttons stay hidden until the teacher clicks `Redigera elevblad`. Then each Ordlista word, chunk, question, and each reading section has its own `+ Bild` button. The button opens the picker just under itself. The worksheet action bar has no `+ Bild` button. The picker stays open so several pictures can be added in a row, and it offers:
+Teachers can attach one or more images to any Ordlista entry, text chunk or section, each reading section (its heading plus the paragraphs under it), comprehension question (`Läsförståelsefrågor`), or standalone worksheet slot. The screen-only `+ Bild` buttons stay hidden until the teacher clicks `Redigera`. Then each Ordlista word, chunk, question, and each reading section has its own `+ Bild` button. The button opens the picker just under itself. The worksheet action bar has no `+ Bild` button. The picker stays open so several pictures can be added in a row, and it offers:
 - **Ladda upp / Klistra in:** clicking the tab opens the device file chooser (`accept="image/*"`, multiple files). Clipboard paste (`Ctrl+V` of `image/*` items) still works. A focused Ordlista row, chunk, reading part, or question also accepts a paste directly.
 - **Bildstöd (ARASAAC):** search the Swedish ARASAAC pictogram API. Opening the picker from an Ordlista word pre-fills the search with that word.
 - **Foton (Wikimedia):** search Wikimedia Commons for bitmap photos and pick from the thumbnails.
@@ -31,10 +31,10 @@ On the sheet, a picture is the image, a caption field, and nothing else until th
 
 Pictures exist only in memory for the current worksheet (constitution.md Rule 4: no disk or database). A new adaptation clears them and revokes local `blob:` URLs from uploads and pastes. Print and Save-as-PDF keep the pictures and captions, keep galleries and figures from splitting across pages, and hide the picker, the caption field, the corner controls, and every other `.no-print` control.
 
-- **US4 (Teacher editing of the generated worksheet):** As a teacher, I want `Redigera elevblad` to keep the formatted sheet on screen and reveal `+ Bild` on each part of the reading text, so I can attach pictures without leaving the preview.
+- **US4 (Teacher editing of the generated worksheet):** As a teacher, I want `Redigera` to keep the formatted sheet on screen and reveal `+ Bild` on each part of the reading text, so I can attach pictures without leaving the preview.
 
 **Acceptance Criteria:**
-- A Swedish toggle button (`"Redigera elevblad"` / `"Klar"`) appears in the screen-only preview toolbar.
+- A Swedish toggle button (`"Redigera"` / `"Klar"`) appears in the screen-only preview toolbar.
 - When edit mode is active, the formatted sheet stays on screen. `+ Bild` appears on each Ordlista word, chunk, comprehension question, and each reading section (heading plus its paragraphs).
 - Clicking `"Klar"` hides those buttons and the caption fields. A caption that was written stays under its picture as text. Pictures already added stay on the sheet, in memory only (zero disk or database writes per `constitution.md`).
 - Print and Save-as-PDF never render the `+ Bild` buttons, even if the sheet is printed while edit mode is open.
@@ -45,6 +45,15 @@ Pictures exist only in memory for the current worksheet (constitution.md Rule 4:
 - A `"Rensa"` button appears in the teacher form actions alongside `"Anpassa"` (disabled while loading or when both text and file are already empty).
 - Clicking `"Rensa"` clears the source textarea, clears any attached file (including the native file input display), and clears any visible error message while preserving `grade`, `subject`, `text_language`, `support_language`, `text_mode`, and scaffold toggles.
 - When a file is selected, a `"Ta bort fil"` control lets the teacher remove only the uploaded file without clearing pasted text.
+
+- **US6 (Remove a regretted worksheet):** As a teacher, I want to remove a generated elevblad with one click so I can leave it behind without refreshing the browser or losing the source text and class settings.
+
+**Acceptance Criteria:**
+- A `"Ta bort"` button appears in the screen-only preview toolbar. It uses the same clear-button styling as the form's destructive actions and stays off the printed page.
+- Clicking `"Ta bort"` removes the worksheet preview and restores `document.title` to `Trisco – Textanpassning, ordlistor och läsförståelse i ett steg`.
+- Pasted text, any attached file, `grade`, `subject`, `text_language`, `support_language`, `text_mode`, and scaffold toggles stay as they were. Any visible error stays too.
+- The button is disabled while a new adaptation is loading, so a sheet cannot disappear and then return when that request finishes.
+- There is no confirm dialog. Pictures and edits on the sheet are discarded with the preview (they exist only in memory for that sheet).
 
 ## API Contract (`POST /api/adapt`)
 - **Request (`multipart/form-data`):** `text`, `file` (optional), `grade`, `subject`, `text_language`, `support_language`, `text_mode`, `include_glossary`, `include_questions`, `include_sentence_starters`.

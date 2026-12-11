@@ -41,6 +41,16 @@ function renderSheet(sheet: AdaptationResponse): void {
 // --- Tests ---
 
 describe("WorksheetPreview", () => {
+  // Each toolbar action keeps its Swedish name. The icon is decorative.
+  it("shows a stroke icon on each toolbar button", () => {
+    renderSheet(worksheet());
+
+    for (const name of ["Redigera", "Kopiera text", "Ta bort", "Skriv ut / Spara PDF"]) {
+      const button = screen.getByRole("button", { name });
+      expect(button.querySelector("svg.toolbar-btn-icon")).not.toBeNull();
+    }
+  });
+
   // The subject line is the first thing on the sheet and sits at the right.
   // Namn has its own line. Klass and Datum share the line under it.
   it("places the subject above Namn, Klass, and Datum", () => {

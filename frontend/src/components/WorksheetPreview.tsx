@@ -2,11 +2,13 @@
 //
 // Displays the adapted or chunked text, optional glossary, and comprehension
 // questions with sentence starters and ruled writing lines for A4 printing.
-// "Redigera elevblad" / "Klar" reveals the + Bild controls on the structured
-// sheet. The teacher's edited HTML is held only in component state (RAM,
-// constitution.md Rule 4) and survives toggling until App passes a new
-// worksheet, at which point it is discarded. AdaptationResponse itself is
-// never mutated, so types/textbro.ts stays a pure mirror of schemas.py.
+// "Redigera" / "Klar" reveals the + Bild controls on the structured
+// sheet. "Ta bort" asks App to drop the sheet; this component does
+// not own that state. The teacher's edited HTML is held only in component
+// state (RAM, constitution.md Rule 4) and survives toggling until App passes
+// a new worksheet or unmounts this preview, at which point it is discarded.
+// AdaptationResponse itself is never mutated, so types/textbro.ts stays a
+// pure mirror of schemas.py.
 //
 // Pictures are the same kind of session state: uploads, pastes, ARASAAC
 // pictograms, and Wikimedia photos are kept in memory and dropped when App
@@ -70,6 +72,12 @@ export interface WorksheetImageItem {
 interface WorksheetPreviewProps {
   readonly worksheet: AdaptationResponse;
   readonly subject: string;
+  // App drops the sheet and restores the tab title. Optional so preview tests
+  // that never dismiss can render the toolbar without a parent handler (US6).
+  readonly onDismiss?: () => void;
+  // True while a new adapt is in flight. A click then would hide this sheet
+  // only for the response to put a new one back.
+  readonly dismissDisabled?: boolean;
   // App owns the scroll. The ref stays on this section so the toolbar, not a
   // wrapper, is what lands at the top of the window.
   readonly ref?: Ref<HTMLElement>;
@@ -593,7 +601,7 @@ function InlineGallery({
   // Ordlista keeps the caption under the word so it does not open a gap
   // between the picture and the term.
   readonly showCaption?: boolean;
-  // The field exists only while Redigera elevblad is on.
+  // The field exists only while Redigera is on.
   readonly captionEditable: boolean;
 }) {
   if (images.length === 0) return null;
@@ -645,7 +653,7 @@ function SectionFigure({
   readonly onCaption: (id: string, caption: string) => void;
   readonly onDragStart: (event: ReactDragEvent<HTMLElement>, id: string) => void;
   readonly onDragEnd: () => void;
-  // The field exists only while Redigera elevblad is on.
+  // The field exists only while Redigera is on.
   readonly captionEditable: boolean;
 }) {
   const beside = image.target.kind === "section" && image.target.position === "beside-text";
@@ -889,14 +897,90 @@ function QuestionList({
 }
 
 //*******************************************************************************
+// --- Toolbar icons ---
+
+// Stroke icons share the sample button's 24px grid so the toolbar reads as one
+// product. aria-hidden keeps the Swedish label as the button's accessible name.
+// @param children Stroke paths drawn in currentColor.
+// @returns A decorative 1rem icon.
+function ToolbarGlyph({ children }: { readonly children: ReactNode }) {
+  return (
+    <svg
+      className="toolbar-btn-icon"
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {children}
+    </svg>
+  );
+}
+
+//*******************************************************************************
+
+// A pencil while the sheet is still the generated view, a check once the
+// teacher is editing and the button means "Klar".
+// @param editing True while Redigera is active.
+// @returns The icon for the edit toggle.
+function EditGlyph({ editing }: { readonly editing: boolean }) {
+  if (editing) {
+    return (
+      <ToolbarGlyph>
+        <path d="M20 6 9 17l-5-5" />
+      </ToolbarGlyph>
+    );
+  }
+  return (
+    <ToolbarGlyph>
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </ToolbarGlyph>
+  );
+}
+
+//*******************************************************************************
+
+// Two pages until the copy lands, then a check for "Kopierat!".
+// @param copied True for the brief confirmation after a successful copy.
+// @returns The icon for the copy button.
+function CopyGlyph({ copied }: { readonly copied: boolean }) {
+  if (copied) {
+    return (
+      <ToolbarGlyph>
+        <path d="M20 6 9 17l-5-5" />
+      </ToolbarGlyph>
+    );
+  }
+  return (
+    <ToolbarGlyph>
+      <rect width="14" height="14" x="8" y="8" rx="2" />
+      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+    </ToolbarGlyph>
+  );
+}
+
+//*******************************************************************************
 // --- Main Component ---
 
-// Show the generated worksheet on screen and offer edit, copy, print, and pictures.
+// Show the generated worksheet on screen and offer edit, copy, print, pictures,
+// and a way to leave the sheet behind.
 // @param worksheet Structured E-level payload from POST /api/adapt.
 // @param subject Teacher-selected subject, printed alone at the top right of the sheet.
+// @param onDismiss Ask App to remove this elevblad. Absent in isolated preview tests.
+// @param dismissDisabled True while adaptText() is running, so the button cannot fire.
 // @param ref Section App scrolls into view when this worksheet object is new.
 // @returns The preview toolbar and the printable A4 sheet.
-export function WorksheetPreview({ worksheet, subject, ref }: WorksheetPreviewProps) {
+export function WorksheetPreview({
+  worksheet,
+  subject,
+  onDismiss,
+  dismissDisabled = false,
+  ref,
+}: WorksheetPreviewProps) {
   const [copied, setCopied] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   // null until the teacher's first real edit, so an untouched sheet keeps the
@@ -1200,7 +1284,7 @@ export function WorksheetPreview({ worksheet, subject, ref }: WorksheetPreviewPr
   }
 
   //*******************************************************************************
-  // "Redigera elevblad" only reveals the + Bild controls. The formatted sheet
+  // "Redigera" only reveals the + Bild controls. The formatted sheet
   // stays mounted so each heading and paragraph can take a picture.
   function handleToggleEdit() {
     setIsEditing((current) => !current);
@@ -1396,20 +1480,42 @@ export function WorksheetPreview({ worksheet, subject, ref }: WorksheetPreviewPr
             onClick={handleToggleEdit}
             aria-pressed={isEditing}
           >
-            {isEditing ? "Klar" : "Redigera elevblad"}
+            <EditGlyph editing={isEditing} />
+            {isEditing ? "Klar" : "Redigera"}
           </button>
           <button
             type="button"
             className="secondary-btn"
             onClick={handleCopyText}
           >
+            <CopyGlyph copied={copied} />
             {copied ? "Kopierat!" : "Kopiera text"}
+          </button>
+          {/* clear-btn matches the form's destructive actions. The toolbar is
+              already .no-print, so this never reaches the A4 sheet (US6). */}
+          <button
+            type="button"
+            className="clear-btn"
+            onClick={onDismiss}
+            disabled={dismissDisabled}
+          >
+            <ToolbarGlyph>
+              <path d="M3 6h18" />
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+              <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+            </ToolbarGlyph>
+            Ta bort
           </button>
           <button
             type="button"
             className="primary-btn"
             onClick={() => window.print()}
           >
+            <ToolbarGlyph>
+              <path d="M6 9V2h12v7" />
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+              <path d="M6 14h12v8H6z" />
+            </ToolbarGlyph>
             Skriv ut / Spara PDF
           </button>
         </div>

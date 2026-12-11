@@ -1,12 +1,13 @@
-// Root state for Trisco's adapted worksheet generator (US1–US5).
+// Root state for Trisco's adapted worksheet generator (US1–US6).
 // Owns the teacher form, the latest worksheet, and the loading/error status so
 // InputForm stays controlled and WorksheetPreview renders only after adaptText()
 // succeeds. The sample button satisfies constitution.md Rule 3: a reviewer can
 // try the app without preparing a file. Each clear handler resets one source
 // and the visible error so grade, subject, language, mode, and scaffolds stay.
+// Dismissing the sheet clears only the preview and the tab title (US6).
 // Affects: frontend/src/components/InputForm.tsx (formState/onChange/onSubmit/
 // onClearText/onClearFile),
-// frontend/src/components/WorksheetPreview.tsx (worksheet, subject, grade),
+// frontend/src/components/WorksheetPreview.tsx (worksheet, subject, onDismiss),
 // frontend/src/services/adaptApi.ts (adaptText, API_BASE_URL, and the 5 MB
 // image guard checked again here before the request), frontend/index.html (favicon),
 // frontend/public/textbro_logo.png (shared brand mark), and frontend/src/main.tsx.
@@ -342,6 +343,17 @@ export function App() {
   }
 
   //*******************************************************************************
+  // Drop the elevblad the teacher no longer wants. The form, including pasted
+  // text and the upload, stays so the next Anpassa does not start from a blank
+  // class. Pictures and edits live in the preview and leave with it (US6).
+  // The title returns to the product sentence so Save-as-PDF is not named after
+  // a sheet that is no longer on screen.
+  function handleDismissWorksheet(): void {
+    setWorksheet(null);
+    setDocumentTitle(DEFAULT_DOCUMENT_TITLE);
+  }
+
+  //*******************************************************************************
   // Ask the backend for a worksheet and keep the previous sheet if the call fails.
   async function handleSubmit(): Promise<void> {
     if (isLoading) {
@@ -445,6 +457,8 @@ export function App() {
             ref={worksheetPreviewRef}
             worksheet={worksheet}
             subject={formState.subject}
+            onDismiss={handleDismissWorksheet}
+            dismissDisabled={isLoading}
           />
         )}
       </main>

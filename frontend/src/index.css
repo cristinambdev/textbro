@@ -566,9 +566,9 @@ a {
 
 .worksheet-toolbar {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
   width: min(100%, 210mm);
   margin: 0 auto 0.75rem;
 }
@@ -580,7 +580,23 @@ a {
 .toolbar-actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 0.5rem;
+}
+
+.toolbar-actions .secondary-btn,
+.toolbar-actions .primary-btn,
+.toolbar-actions .clear-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.7rem 1rem;
+}
+
+.toolbar-btn-icon {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
 }
 
 .worksheet-sheet ::spelling-error,
@@ -1443,6 +1459,16 @@ a {
     align-items: flex-start;
   }
 
+  .worksheet-toolbar {
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .toolbar-actions {
+    justify-content: flex-start;
+    max-width: 100%;
+  }
+
   .input-form {
     padding: 1.25rem;
   }
@@ -1477,8 +1503,6 @@ a {
   }
 }
 
-/* A floated picture needs the full width of a phone. Scoped to screen so an
-   A4 print still keeps the teacher's beside-text placement. */
 @media screen and (max-width: 720px) {
   .worksheet-figure--beside-text {
     float: none;

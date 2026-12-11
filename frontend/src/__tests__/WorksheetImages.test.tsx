@@ -116,7 +116,7 @@ describe("WorksheetPreview pictures", () => {
     );
 
     expect(screen.queryByRole("button", { name: "+ Bild" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Redigera elevblad" }));
+    await user.click(screen.getByRole("button", { name: "Redigera" }));
 
     const word = screen.getByText("Avdunstning").closest(".glossary-item");
     if (!(word instanceof HTMLElement)) throw new Error("missing glossary row");
@@ -139,7 +139,7 @@ describe("WorksheetPreview pictures", () => {
     await user.click(screen.getByRole("button", { name: "Klar" }));
     expect(within(word).queryAllByRole("textbox", { name: "Bildtext" })).toHaveLength(0);
     expect(within(word).getByText("Ånga")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Redigera elevblad" }));
+    await user.click(screen.getByRole("button", { name: "Redigera" }));
 
     fireEvent.paste(word, {
       clipboardData: {
@@ -189,7 +189,7 @@ describe("WorksheetPreview pictures", () => {
     const toolbar = document.querySelector(".worksheet-toolbar");
     if (!(toolbar instanceof HTMLElement)) throw new Error("missing toolbar");
     expect(within(toolbar).queryByRole("button", { name: "+ Bild" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Redigera elevblad" }));
+    await user.click(screen.getByRole("button", { name: "Redigera" }));
     expect(within(toolbar).queryByRole("button", { name: "+ Bild" })).not.toBeInTheDocument();
 
     const passage = document.querySelector(".reading-body .reading-block");
@@ -297,7 +297,7 @@ describe("WorksheetPreview pictures", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Redigera elevblad" }));
+    await user.click(screen.getByRole("button", { name: "Redigera" }));
     const word = screen.getByText("Avdunstning").closest(".glossary-item");
     if (!(word instanceof HTMLElement)) throw new Error("missing glossary row");
     await user.click(within(word).getByRole("button", { name: "+ Bild" }));
@@ -351,7 +351,7 @@ describe("WorksheetPreview pictures", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Redigera elevblad" }));
+    await user.click(screen.getByRole("button", { name: "Redigera" }));
     const chunk = screen.getByRole("heading", { name: "Del 1: Havet" }).closest(".chunk-block");
     if (!(chunk instanceof HTMLElement)) throw new Error("missing chunk");
     await user.click(within(chunk).getByRole("button", { name: "+ Bild" }));
@@ -366,7 +366,7 @@ describe("WorksheetPreview pictures", () => {
     const first = sheet({ adapted_text: "Solen värmer havet." });
     const { rerender } = render(<WorksheetPreview worksheet={first} subject="SO / NO" />);
 
-    await user.click(screen.getByRole("button", { name: "Redigera elevblad" }));
+    await user.click(screen.getByRole("button", { name: "Redigera" }));
     const passage = document.querySelector(".reading-body .reading-block");
     if (!(passage instanceof HTMLElement)) throw new Error("missing reading part");
     await user.click(within(passage).getByRole("button", { name: "+ Bild" }));
@@ -408,7 +408,7 @@ describe("WorksheetPreview pictures", () => {
     expect(within(reading).queryByRole("button", { name: "+ Bild" })).not.toBeInTheDocument();
     expect(within(reading).getAllByRole("heading")).toHaveLength(3);
 
-    await user.click(screen.getByRole("button", { name: "Redigera elevblad" }));
+    await user.click(screen.getByRole("button", { name: "Redigera" }));
     const addButtons = within(reading).getAllByRole("button", { name: "+ Bild" });
     expect(addButtons).toHaveLength(3);
 
